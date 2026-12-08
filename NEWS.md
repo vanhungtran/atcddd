@@ -2,6 +2,10 @@
 
 ## Changes
 
+- Overview vignette (`vignettes/atcddd-overview.Rmd`) walks through each
+  exported function with runnable synthetic-data examples, following the
+  architecture figure stages (download, validate, resolve, hierarchy, DDD/DID,
+  export).
 - `search_drug(..., detail = TRUE)` adds ATC hierarchy columns (`l1`--`l4`,
   parent names, anatomical group) and DDD route fields (`routes`, preferred
   `ddd`/`uom`/`adm_r`) so multi-code substances can be linked to body system
