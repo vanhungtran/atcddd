@@ -22,8 +22,10 @@ reference:
   - fuzzy_match_drug
   - resolve_atc
   - resolve_batch
+  - atc_resolve_view
   - atc_add_synonym
   - atc_from_text
+  - preprocess_drug_name
 
 - title: DDD Computation
   desc: Compute Defined Daily Doses from prescription records
@@ -52,6 +54,7 @@ reference:
   desc: Retrieve live data from the WHO ATC/DDD Index
   contents:
   - atc_crawl
+  - atc_download
   - get_atc_data
   - get_atc_hierarchy
   - atc_roots_default
@@ -63,12 +66,14 @@ reference:
   - atc_manifest
   - atc_write_manifest
   - atc_load_db
+  - atc_load_common_names
 
 articles:
 - title: Get Started
   navbar: ~
   contents:
   - vignettes
+  - atcddd-overview
 
 - title: Tutorials
   desc: Step-by-step guides
