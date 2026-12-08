@@ -16,13 +16,13 @@
 #' Get base URL for WHO ATC/DDD index
 #' @keywords internal
 #' @return Character; the base URL
-atc_base_url <- function() "https://www.whocc.no/atc_ddd_index/?code="
+atc_base_url <- function() "https://atcddd.fhi.no/atc_ddd_index/?code="
 
 #' Get user agent string for HTTP requests
 #' @keywords internal
 #' @return Character; user agent identification
 atc_user_agent <- function() {
-  "atcddd R package (+https://vanhungtran.github.io/atcddd; contact: tranhungydhcm@gmail.com)"
+  "atcddd R package (+https://vanhungtran.github.io/atcddd/; contact: lucas.tran@ck-care.ch)"
 }
 
 #' Get or create cache directory

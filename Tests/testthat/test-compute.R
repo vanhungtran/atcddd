@@ -28,9 +28,11 @@
       level          = atc_level(.data$atc_code)
     )
 
-  # Inject into the package's search environment
-  atcddd:::.atc_search_env$codes <- codes
-  atcddd:::.atc_search_env$ddd   <- ddd
+  # Inject into the package's search environment. Namespace access cannot be
+  # used directly on the left-hand side of an assignment.
+  search_env <- getFromNamespace(".atc_search_env", "atcddd")
+  search_env$codes <- codes
+  search_env$ddd   <- ddd
 
   invisible(list(codes = codes, ddd = ddd))
 }

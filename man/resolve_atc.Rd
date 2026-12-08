@@ -9,6 +9,12 @@ resolve_atc(
   source = c("hybrid", "local", "live", "rxnorm"),
   data = NULL,
   fuzzy = TRUE,
+  max_results = 1L,
+  detail = TRUE,
+  adm_r = NULL,
+  indication = NULL,
+  dose = NULL,
+  dose_unit = NULL,
   rate_limit = 0.5
 )
 }
@@ -21,6 +27,7 @@ Case-insensitive. Examples: \code{"aspirin"}, \code{"atorvastatin"}.}
 \item \code{"local"} — cached database only (offline, fast)
 \item \code{"live"} — WHO website only (always up-to-date, requires internet)
 \item \code{"hybrid"} — try local first, fall back to live (default)
+\item \code{"rxnorm"} — RxNorm REST API
 }}
 
 \item{data}{Optional data frame for local search. If \code{NULL}, auto-loads
@@ -29,19 +36,47 @@ the cached database.}
 \item{fuzzy}{Logical; if \code{TRUE} and the exact lookup fails, fall back
 to fuzzy matching before trying live resolution. Default is \code{TRUE}.}
 
+\item{max_results}{Integer; maximum number of ATC codes to return for
+one query. Default is \code{1} (backward-compatible single best hit).
+Use a larger value or \code{Inf} for multi-code substances such as
+dexamethasone.}
+
+\item{detail}{Logical; if \code{TRUE} (default), attach ATC hierarchy and
+route enrichment columns (same as \code{\link[=search_drug]{search_drug()}}).}
+
+\item{adm_r}{Optional administration route used to disambiguate
+multi-code substances (WHO DDD codes or aliases: \code{"O"}/\code{"oral"},
+\code{"P"}/\code{"parenteral"}/\code{"IV"}, \code{"T"}/\code{"topical"}, \code{"N"}/\code{"nasal"}, …).}
+
+\item{indication}{Optional usage / body-site text used to prefer the
+matching ATC Level-1 group (examples: \code{"systemic"}, \code{"skin"},
+\code{"eye"}, \code{"nose"}, \code{"oral cavity"}, or a Level-1 letter \code{"H"}).}
+
+\item{dose}{Optional numeric dose strength. Stored on the result as
+query context for DDD work; not used to pick among ATC codes.}
+
+\item{dose_unit}{Optional unit for \code{dose} (for example \code{"mg"}).}
+
 \item{rate_limit}{Numeric; delay between live WHO requests (seconds).
 Only used when \code{source} is \code{"live"} or \code{"hybrid"}. Default is 0.5.}
 }
 \value{
-A tibble with columns:
+A tibble with one row per retained ATC code:
 \itemize{
 \item \code{query} — the original query
 \item \code{atc_code} — the resolved ATC code
 \item \code{atc_name} — the drug name from the database
-\item \code{source} — \code{"local"} or \code{"live"} indicating where the match came from
-\item \code{match_type} — how the match was found (\code{"exact"}, \code{"fuzzy"}, \code{"live"})
+\item \code{ddd}, \code{uom}, \code{adm_r} — preferred DDD (oral when available)
+\item \code{source} — \code{"local"}, \code{"live"}, or \code{"rxnorm"}
+\item \code{match_type} — how the match was found
+\item \code{status}, \code{reason} — structured audit fields
 }
-Returns a 0-row tibble if the drug cannot be resolved.
+With \code{detail = TRUE}, hierarchy (\code{l1}--\code{l4}, names, anatomical group)
+and \code{routes} (all DDD administration routes) are also included.
+When \code{indication} / \code{adm_r} / \code{dose} are supplied, matching rows gain
+\code{usage_match} and \verb{query_*} columns. Unresolved queries return one audit
+row with \code{status = "unresolved"} and \code{atc_code = NA} (reason records
+local/live/RxNorm failure detail).
 }
 \description{
 The primary drug-name resolution function. Tries to find the ATC code
@@ -49,15 +84,26 @@ for a given drug name by searching the cached local database first,
 then optionally falling back to a live WHO crawl if the drug is not
 found locally.
 
-This is the function you reach for when you have a drug name and need
-its ATC code — the #1 workflow in pharmacoepidemiology.
+Many substances have more than one Level-5 ATC code (different body
+systems or formulations). An ATC code is unique for one substance name
+\strong{and} therapeutic usage (body system / indication and route). Dose
+belongs to DDD arithmetic and is accepted as query context
+(\code{dose}, \code{dose_unit}) but does not by itself select a different ATC
+code in the WHO Index.
+
+By default only the top-ranked hit is returned (\code{max_results = 1}).
+Pass \code{indication} and/or \code{adm_r} to disambiguate multi-code substances
+to a unique code. Set \code{max_results} higher (or \code{Inf}) to keep the
+one-to-many relationship, including hierarchy and route columns when
+\code{detail = TRUE}.
 }
 \section{Resolution Order (hybrid mode)}{
 
 \enumerate{
-\item Exact name match in local database
+\item Exact / synonym / common-name match in local database
 \item Fuzzy match in local database (if \code{fuzzy = TRUE})
-\item Live WHO crawl as last resort
+\item RxNorm / live WHO crawl as last resort
+\item Optional usage filter (\code{indication}, \code{adm_r}) to unique ATC
 }
 }
 
@@ -65,6 +111,19 @@ its ATC code — the #1 workflow in pharmacoepidemiology.
 \donttest{
 # Offline — fast, no internet needed
 resolve_atc("aspirin", source = "local")
+
+# Keep every local ATC code for a multi-route substance
+resolve_atc("dexamethasone", source = "local", max_results = Inf)
+
+# Unique code from name + usage (systemic oral glucocorticoid)
+resolve_atc(
+  "dexamethasone",
+  source = "local",
+  indication = "systemic",
+  adm_r = "O",
+  dose = 1.5,
+  dose_unit = "mg"
+)
 
 # Live — always current
 resolve_atc("aspirin", source = "live")
@@ -80,5 +139,6 @@ resolve_batch(meds)
 }
 \seealso{
 \code{\link[=resolve_batch]{resolve_batch()}} for vectorised resolution,
-\code{\link[=search_drug]{search_drug()}} for exploratory search.
+\code{\link[=search_drug]{search_drug()}} for exploratory search,
+\code{\link[=atc_resolve_view]{atc_resolve_view()}} for a compact coding table.
 }

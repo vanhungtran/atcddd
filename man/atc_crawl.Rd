@@ -25,7 +25,8 @@ uppercase codes. Default: \code{atc_roots_default()}.}
 \item{quiet}{Logical; reduce informational messages (default: FALSE).}
 }
 \value{
-A list with \code{codes} and \code{ddd} tibbles.
+A list with \code{codes} and \code{ddd} tibbles, plus \code{failed} (codes that
+raised an error while fetching, with the error message).
 }
 \description{
 Iteratively traverses ATC codes starting from one or more root codes,

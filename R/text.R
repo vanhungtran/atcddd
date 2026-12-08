@@ -386,17 +386,17 @@ atc_from_text <- function(text, max_results = 5, fuzzy = TRUE) {
   # for deterministic ordering within the same confidence tier
   out <- out |>
     dplyr::mutate(
-      conf_rank = dplyr::case_match(
-        .data$confidence,
-        "high"   ~ 1L,
-        "medium" ~ 2L,
-        "low"    ~ 3L
+      conf_rank = dplyr::case_when(
+        .data$confidence == "high"   ~ 1L,
+        .data$confidence == "medium" ~ 2L,
+        .data$confidence == "low"    ~ 3L,
+        TRUE ~ 4L
       ),
-      type_rank = dplyr::case_match(
-        .data$match_type,
-        "exact"   ~ 1L,
-        "synonym" ~ 2L,
-        "fuzzy"   ~ 3L
+      type_rank = dplyr::case_when(
+        .data$match_type == "exact"   ~ 1L,
+        .data$match_type == "synonym" ~ 2L,
+        .data$match_type == "fuzzy"   ~ 3L,
+        TRUE ~ 4L
       )
     ) |>
     dplyr::arrange(.data$conf_rank, .data$type_rank) |>

@@ -102,6 +102,15 @@ atc_write_csv <- function(x, dir = ".", stamp = TRUE) {
 #' sessions. Call \code{atc_download(refresh = TRUE)} to fetch a fresh
 #' copy when the WHO site publishes an update (typically twice yearly).
 #'
+#' **Existing ATC/DDD files are never deleted before a successful update.**
+#' The crawl runs first; only after non-empty tables are validated are the
+#' live cache files replaced (via temporary files). On failure the previous
+#' cache remains unchanged. A `.previous.csv` backup of the last good cache
+#' is kept beside the live files.
+#'
+#' Local developer snapshots under \code{inst/extdata/WHO_ATC_*.csv} are
+#' never modified or removed by this function.
+#'
 #' @param roots Character vector of root ATC codes to start crawling from.
 #'   Default: all 14 main anatomical groups.
 #' @param rate Numeric; minimum seconds between HTTP requests (default: 0.5).
@@ -119,7 +128,7 @@ atc_write_csv <- function(x, dir = ".", stamp = TRUE) {
 #' Statistics Methodology. Available from \url{https://atcddd.fhi.no/}
 #' subject to the provider's terms of use. Downloaded data retain the
 #' original copyright and terms of the WHO Collaborating Centre. See
-#' \url{https://www.whocc.no/use_of_atc_ddd/} for details.
+#' \url{https://atcddd.fhi.no/use_of_atc_ddd/} for details.
 #'
 #' @examples
 #' \dontrun{
@@ -147,7 +156,8 @@ atc_download <- function(roots = atc_roots_default(),
     if (!quiet) {
       cli::cli_inform(c(
         "i" = "ATC/DDD data already cached in {.path {cache_dir}}.",
-        "i" = "Use {.code atc_download(refresh = TRUE)} to re-download."
+        "i" = "Use {.code atc_download(refresh = TRUE)} to re-download.",
+        "i" = "Existing cache files are kept until a new download succeeds."
       ))
     }
     db <- atc_load_db()
@@ -157,18 +167,46 @@ atc_download <- function(roots = atc_roots_default(),
   if (!quiet) {
     cli::cli_inform(c(
       "v" = "Downloading WHO ATC/DDD Index to {.path {cache_dir}}.",
+      "i" = "Existing ATC/DDD files stay in place until this update succeeds.",
       "i" = "This may take a few minutes for all 14 anatomical groups."
     ))
   }
 
+  # Crawl first — never touch existing live files until validation passes
   res <- atc_crawl(roots = roots, rate = rate, quiet = quiet, ...)
 
-  # Persist to cache
-  readr::write_csv(res$codes, f_codes)
-  readr::write_csv(res$ddd,   f_ddd)
+  if (!is.list(res) || !all(c("codes", "ddd") %in% names(res))) {
+    cli::cli_abort(c(
+      "x" = "Download did not return ATC codes and DDD tables.",
+      "i" = "Existing cache files were left unchanged."
+    ))
+  }
+  if (!is.data.frame(res$codes) || nrow(res$codes) < 1L ||
+      !is.data.frame(res$ddd) || nrow(res$ddd) < 1L) {
+    cli::cli_abort(c(
+      "x" = "Downloaded ATC/DDD tables are empty; refusing to replace cache.",
+      "i" = "Existing cache files were left unchanged."
+    ))
+  }
+  if (!all(c("atc_code", "atc_name") %in% names(res$codes))) {
+    cli::cli_abort(c(
+      "x" = "Downloaded codes table is missing required columns.",
+      "i" = "Existing cache files were left unchanged."
+    ))
+  }
+
+  # Atomic replace: write temp → backup live → move temp into place
+  .replace_cache_csv(res$codes, f_codes)
+  .replace_cache_csv(res$ddd,   f_ddd)
 
   # Load into in-memory search database
-  .load_db_from_cache(cache_dir)
+  ok <- .load_db_from_cache(cache_dir)
+  if (!isTRUE(ok)) {
+    cli::cli_abort(c(
+      "x" = "New cache files were written but could not be loaded.",
+      "i" = "Check {.path {cache_dir}} and any {.file *.previous.csv} backups."
+    ))
+  }
 
   if (!quiet) {
     cli::cli_alert_success(paste(
@@ -178,5 +216,63 @@ atc_download <- function(roots = atc_roots_default(),
   }
 
   invisible(res)
+}
+
+# Write a data frame to the live cache path without deleting the old file
+# until the new write succeeds.
+# Steps: write *.new.csv → move live to *.previous.csv → move *.new to live.
+# On write failure the live file is untouched.
+#' @noRd
+.replace_cache_csv <- function(data, live_path) {
+  stopifnot(is.data.frame(data), is_scalar_character(live_path))
+  dir <- dirname(live_path)
+  if (!dir.exists(dir)) {
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  }
+
+  new_path <- paste0(live_path, ".new")
+  prev_path <- sub("\\.csv$", ".previous.csv", live_path)
+  if (identical(prev_path, live_path)) {
+    prev_path <- paste0(live_path, ".previous")
+  }
+
+  # Always write the new snapshot first; never unlink the live file yet
+  readr::write_csv(data, new_path)
+  if (!file.exists(new_path) || file.info(new_path)$size < 1) {
+    if (file.exists(new_path)) file.remove(new_path)
+    stop("Failed to write temporary cache file: ", new_path, call. = FALSE)
+  }
+
+  # Preserve the previous good file (overwrite prior .previous only now)
+  if (file.exists(live_path)) {
+    if (file.exists(prev_path)) {
+      # Drop only the older backup, never the current live file first
+      file.remove(prev_path)
+    }
+    ok_bak <- file.rename(live_path, prev_path)
+    if (!ok_bak) {
+      # Windows fallback: copy then remove live only after copy OK
+      if (!file.copy(live_path, prev_path, overwrite = TRUE)) {
+        file.remove(new_path)
+        stop("Could not back up existing cache file: ", live_path, call. = FALSE)
+      }
+      file.remove(live_path)
+    }
+  }
+
+  ok_mv <- file.rename(new_path, live_path)
+  if (!ok_mv) {
+    if (!file.copy(new_path, live_path, overwrite = TRUE)) {
+      # Try to restore previous live file
+      if (file.exists(prev_path) && !file.exists(live_path)) {
+        file.rename(prev_path, live_path)
+      }
+      file.remove(new_path)
+      stop("Could not install new cache file: ", live_path, call. = FALSE)
+    }
+    file.remove(new_path)
+  }
+
+  invisible(live_path)
 }
 

@@ -283,12 +283,53 @@
   )
 }
 
+# Internal: optionally copy local developer WHO snapshots into the user
+# cache without deleting the originals under inst/extdata/.
+#' @keywords internal
+.bootstrap_cache_from_extdata <- function(cache_dir = atc_cache_dir()) {
+  codes_live <- file.path(cache_dir, "WHO_ATC_codes.csv")
+  ddd_live   <- file.path(cache_dir, "WHO_ATC_DDD.csv")
+  if (file.exists(codes_live) && file.exists(ddd_live)) {
+    return(FALSE)
+  }
+
+  extdata <- system.file("extdata", package = "atcddd")
+  if (!nzchar(extdata) || !dir.exists(extdata)) {
+    return(FALSE)
+  }
+
+  codes_src <- list.files(
+    extdata, pattern = "^WHO_ATC_codes_.*\\.csv$", full.names = TRUE
+  )
+  ddd_src <- list.files(
+    extdata, pattern = "^WHO_ATC_DDD_.*\\.csv$", full.names = TRUE
+  )
+  if (length(codes_src) == 0L || length(ddd_src) == 0L) {
+    return(FALSE)
+  }
+
+  # Prefer newest dated snapshot; never unlink the extdata originals
+  codes_src <- codes_src[order(file.info(codes_src)$mtime, decreasing = TRUE)][1]
+  ddd_src   <- ddd_src[order(file.info(ddd_src)$mtime, decreasing = TRUE)][1]
+
+  if (!dir.exists(cache_dir)) {
+    dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+  }
+  file.copy(codes_src, codes_live, overwrite = FALSE)
+  file.copy(ddd_src,   ddd_live,   overwrite = FALSE)
+  file.exists(codes_live) && file.exists(ddd_live)
+}
+
 # Internal: load the database from CSV files in the user cache directory
 #' @keywords internal
 .load_db_from_cache <- function(cache_dir = atc_cache_dir()) {
   codes_path <- file.path(cache_dir, "WHO_ATC_codes.csv")
   ddd_path   <- file.path(cache_dir, "WHO_ATC_DDD.csv")
 
+  if (!file.exists(codes_path) || !file.exists(ddd_path)) {
+    # Keep using a local dated snapshot if present; do not delete it
+    .bootstrap_cache_from_extdata(cache_dir)
+  }
   if (!file.exists(codes_path) || !file.exists(ddd_path)) {
     return(FALSE)
   }
@@ -346,7 +387,7 @@
 #' **Data source:** ATC/DDD Index, © WHO Collaborating Centre for Drug
 #' Statistics Methodology. Available from \url{https://atcddd.fhi.no/}
 #' subject to the provider's terms of use. The data are not distributed
-#' with this package. See \url{https://www.whocc.no/use_of_atc_ddd/}.
+#' with this package. See \url{https://atcddd.fhi.no/use_of_atc_ddd/}.
 #'
 #' @examples
 #' \dontrun{
@@ -401,15 +442,24 @@ atc_load_db <- function(refresh = FALSE) {
 #' This function works **fully offline** against the cached data — no
 #' internet connection is needed once the database is loaded.
 #'
+#' Substances with multiple ATC codes (for example dexamethasone across
+#' systemic, topical, and sensory-organ groups) return one row per code
+#' so callers can link each hit to its anatomical group and routes.
+#'
 #' @param query Character scalar; the drug name or partial name to search for.
 #'   Not case-sensitive. Examples: `"aspirin"`, `"paracetamol"`, `"statin"`.
 #' @param data Optional data frame to search (from [atc_load_db()] or a
 #'   custom source). If `NULL`, the cached database is loaded automatically.
 #' @param max_results Integer; maximum number of results to return.
 #'   Default is 20.
+#' @param detail Logical; if `TRUE` (default), enrich each hit with ATC
+#'   hierarchy columns (`l1`--`l4`, parent names, anatomical group) and
+#'   DDD route information (`routes`, preferred `ddd`/`uom`/`adm_r`).
 #'
 #' @return A tibble of matching ATC codes and names, sorted by match quality
 #'   (best matches first). Returns a 0-row tibble if no matches are found.
+#'   With `detail = TRUE`, additional columns describe the ATC parents and
+#'   available administration routes from the DDD table.
 #'
 #' @section Match Types:
 #' Results include a `match_type` column indicating how each result was found:
@@ -426,12 +476,15 @@ atc_load_db <- function(refresh = FALSE) {
 #' search_drug("paracetamol")
 #' search_drug("statin", max_results = 10)
 #' search_drug("hydrocortisone")
+#' # Multi-code substance: body system (l1) and routes help disambiguate
+#' search_drug("dexamethasone", max_results = 20)
 #' }
 #'
 #' @seealso [fuzzy_match_drug()] for typo-tolerant matching,
 #'   [resolve_atc()] for hybrid local/live resolution.
 #' @export
-search_drug <- function(query, data = NULL, max_results = 20L) {
+search_drug <- function(query, data = NULL, max_results = 20L,
+                        detail = TRUE) {
   if (!is_scalar_character(query)) {
     stop("query must be a single character string", call. = FALSE)
   }
@@ -550,8 +603,18 @@ search_drug <- function(query, data = NULL, max_results = 20L) {
   out <- data[ordered_idx, keep_cols, drop = FALSE]
   out[["match_type"]] <- match_labels
   out <- out[, c("match_type", keep_cols), drop = FALSE]
+  out <- tibble::as_tibble(out)
 
-  tibble::as_tibble(out)
+  if (isTRUE(detail)) {
+    codes_ref <- if (!is.null(.atc_search_env$codes)) {
+      .atc_search_env$codes
+    } else {
+      data
+    }
+    out <- .enrich_atc_hits(out, codes = codes_ref, ddd = .atc_search_env$ddd)
+  }
+
+  out
 }
 
 #' Fuzzy-match a drug name to ATC codes
@@ -683,8 +746,18 @@ fuzzy_match_drug <- function(query, data = NULL,
 #' then optionally falling back to a live WHO crawl if the drug is not
 #' found locally.
 #'
-#' This is the function you reach for when you have a drug name and need
-#' its ATC code — the #1 workflow in pharmacoepidemiology.
+#' Many substances have more than one Level-5 ATC code (different body
+#' systems or formulations). An ATC code is unique for one substance name
+#' **and** therapeutic usage (body system / indication and route). Dose
+#' belongs to DDD arithmetic and is accepted as query context
+#' (`dose`, `dose_unit`) but does not by itself select a different ATC
+#' code in the WHO Index.
+#'
+#' By default only the top-ranked hit is returned (`max_results = 1`).
+#' Pass `indication` and/or `adm_r` to disambiguate multi-code substances
+#' to a unique code. Set `max_results` higher (or `Inf`) to keep the
+#' one-to-many relationship, including hierarchy and route columns when
+#' `detail = TRUE`.
 #'
 #' @param query Character scalar; the drug name to resolve.
 #'   Case-insensitive. Examples: `"aspirin"`, `"atorvastatin"`.
@@ -693,33 +766,70 @@ fuzzy_match_drug <- function(query, data = NULL,
 #'     \item `"local"` — cached database only (offline, fast)
 #'     \item `"live"` — WHO website only (always up-to-date, requires internet)
 #'     \item `"hybrid"` — try local first, fall back to live (default)
+#'     \item `"rxnorm"` — RxNorm REST API
 #'   }
 #' @param data Optional data frame for local search. If `NULL`, auto-loads
 #'   the cached database.
 #' @param fuzzy Logical; if `TRUE` and the exact lookup fails, fall back
 #'   to fuzzy matching before trying live resolution. Default is `TRUE`.
+#' @param max_results Integer; maximum number of ATC codes to return for
+#'   one query. Default is `1` (backward-compatible single best hit).
+#'   Use a larger value or `Inf` for multi-code substances such as
+#'   dexamethasone.
+#' @param detail Logical; if `TRUE` (default), attach ATC hierarchy and
+#'   route enrichment columns (same as [search_drug()]).
+#' @param adm_r Optional administration route used to disambiguate
+#'   multi-code substances (WHO DDD codes or aliases: `"O"`/`"oral"`,
+#'   `"P"`/`"parenteral"`/`"IV"`, `"T"`/`"topical"`, `"N"`/`"nasal"`, …).
+#' @param indication Optional usage / body-site text used to prefer the
+#'   matching ATC Level-1 group (examples: `"systemic"`, `"skin"`,
+#'   `"eye"`, `"nose"`, `"oral cavity"`, or a Level-1 letter `"H"`).
+#' @param dose Optional numeric dose strength. Stored on the result as
+#'   query context for DDD work; not used to pick among ATC codes.
+#' @param dose_unit Optional unit for `dose` (for example `"mg"`).
 #' @param rate_limit Numeric; delay between live WHO requests (seconds).
 #'   Only used when `source` is `"live"` or `"hybrid"`. Default is 0.5.
 #'
-#' @return A tibble with columns:
+#' @return A tibble with one row per retained ATC code:
 #' \itemize{
 #'   \item `query` — the original query
 #'   \item `atc_code` — the resolved ATC code
 #'   \item `atc_name` — the drug name from the database
-#'   \item `source` — `"local"` or `"live"` indicating where the match came from
-#'   \item `match_type` — how the match was found (`"exact"`, `"fuzzy"`, `"live"`)
+#'   \item `ddd`, `uom`, `adm_r` — preferred DDD (oral when available)
+#'   \item `source` — `"local"`, `"live"`, or `"rxnorm"`
+#'   \item `match_type` — how the match was found
+#'   \item `status`, `reason` — structured audit fields
 #' }
-#' Returns a 0-row tibble if the drug cannot be resolved.
+#' With `detail = TRUE`, hierarchy (`l1`--`l4`, names, anatomical group)
+#' and `routes` (all DDD administration routes) are also included.
+#' When `indication` / `adm_r` / `dose` are supplied, matching rows gain
+#' `usage_match` and `query_*` columns. Unresolved queries return one audit
+#' row with `status = "unresolved"` and `atc_code = NA` (reason records
+#' local/live/RxNorm failure detail).
 #'
 #' @section Resolution Order (hybrid mode):
-#' 1. Exact name match in local database
+#' 1. Exact / synonym / common-name match in local database
 #' 2. Fuzzy match in local database (if `fuzzy = TRUE`)
-#' 3. Live WHO crawl as last resort
+#' 3. RxNorm / live WHO crawl as last resort
+#' 4. Optional usage filter (`indication`, `adm_r`) to unique ATC
 #'
 #' @examples
 #' \donttest{
 #' # Offline — fast, no internet needed
 #' resolve_atc("aspirin", source = "local")
+#'
+#' # Keep every local ATC code for a multi-route substance
+#' resolve_atc("dexamethasone", source = "local", max_results = Inf)
+#'
+#' # Unique code from name + usage (systemic oral glucocorticoid)
+#' resolve_atc(
+#'   "dexamethasone",
+#'   source = "local",
+#'   indication = "systemic",
+#'   adm_r = "O",
+#'   dose = 1.5,
+#'   dose_unit = "mg"
+#' )
 #'
 #' # Live — always current
 #' resolve_atc("aspirin", source = "live")
@@ -733,20 +843,43 @@ fuzzy_match_drug <- function(query, data = NULL,
 #' }
 #'
 #' @seealso [resolve_batch()] for vectorised resolution,
-#'   [search_drug()] for exploratory search.
+#'   [search_drug()] for exploratory search,
+#'   [atc_resolve_view()] for a compact coding table.
 #' @export
 resolve_atc <- function(query,
-                        source     = c("hybrid", "local", "live", "rxnorm"),
-                        data       = NULL,
-                        fuzzy      = TRUE,
-                        rate_limit = 0.5) {
+                        source      = c("hybrid", "local", "live", "rxnorm"),
+                        data        = NULL,
+                        fuzzy       = TRUE,
+                        max_results = 1L,
+                        detail      = TRUE,
+                        adm_r       = NULL,
+                        indication  = NULL,
+                        dose        = NULL,
+                        dose_unit   = NULL,
+                        rate_limit  = 0.5) {
   source <- match.arg(source)
   if (!is_scalar_character(query)) {
     stop("query must be a single character string", call. = FALSE)
   }
+  if (!is.numeric(max_results) || length(max_results) != 1L ||
+      is.na(max_results) || max_results < 1) {
+    stop("max_results must be a number >= 1 (or Inf)", call. = FALSE)
+  }
+  max_n <- if (is.infinite(max_results)) {
+    .Machine$integer.max
+  } else {
+    as.integer(max_results)
+  }
+  usage_active <- (!is.null(adm_r) && length(adm_r) > 0L &&
+                     !is.na(adm_r[1]) && nzchar(as.character(adm_r[1]))) ||
+    (!is.null(indication) && length(indication) > 0L &&
+       !is.na(indication[1]) && nzchar(as.character(indication[1])))
+  # When disambiguating, pull the full local candidate set first
+  search_n <- if (usage_active) .Machine$integer.max else max_n
 
-  empty_result <- function(q, src, mtype) {
-    tibble::tibble(
+  empty_result <- function(q, src, status, reason) {
+    # One audit row (not 0-row) so batch workflows keep unresolved queries
+    out <- tibble::tibble(
       query      = q,
       atc_code   = NA_character_,
       atc_name   = NA_character_,
@@ -754,61 +887,169 @@ resolve_atc <- function(query,
       uom        = NA_character_,
       adm_r      = NA_character_,
       source     = src,
-      match_type = mtype
-    )[0, ]
+      match_type = NA_character_,
+      status     = status,
+      reason     = reason
+    )
+    if (isTRUE(detail)) {
+      out <- .enrich_atc_hits(
+        out,
+        codes = .atc_search_env$codes,
+        ddd   = .atc_search_env$ddd
+      )
+    }
+    .as_atc_resolve(out)
   }
 
-  # --- Try local ---
-  if (source %in% c("local", "hybrid")) {
-    # Search (includes synonym resolution)
-    hits <- search_drug(query, data = data, max_results = 1L)
+  .apply_usage_and_cap <- function(out) {
+    # Enrich temporarily when usage filters need hierarchy / routes
+    need_enrich <- usage_active || !is.null(dose) || !is.null(dose_unit)
+    if (need_enrich && !"l1" %in% names(out)) {
+      codes_ref <- if (!is.null(.atc_search_env$codes)) {
+        .atc_search_env$codes
+      } else {
+        data
+      }
+      out <- .enrich_atc_hits(out, codes = codes_ref, ddd = .atc_search_env$ddd)
+    }
 
-    if (nrow(hits) > 0) {
-      mtype <- hits$match_type[1]
-      ddd_info <- .lookup_ddd(hits$atc_code[1], data = data)
-      return(tibble::tibble(
+    if (usage_active || !is.null(dose) || !is.null(dose_unit)) {
+      out <- .filter_hits_by_usage(
+        out,
+        adm_r = adm_r,
+        indication = indication,
+        dose = dose,
+        dose_unit = dose_unit
+      )
+    }
+
+    if (nrow(out) > 0L && usage_active) {
+      if (nrow(out) == 1L) {
+        out$status <- "resolved"
+        out$reason <- paste0(out$reason, ";usage_unique")
+      } else {
+        out$status <- "ambiguous"
+        out$reason <- paste0(out$reason, ";usage_partial")
+      }
+    }
+
+    if (nrow(out) > max_n) {
+      out <- out[seq_len(max_n), , drop = FALSE]
+    }
+
+    # Honour detail = FALSE after filtering (enrichment may have been temporary)
+    if (!isTRUE(detail)) {
+      enrich_cols <- c(
+        "l1", "l2", "l3", "l4", "level_path",
+        "anatomical_group", "l1_name", "l2_name", "l3_name", "l4_name",
+        "level_path_name", "routes"
+      )
+      out <- out[, setdiff(names(out), enrich_cols), drop = FALSE]
+    }
+
+    .as_atc_resolve(out)
+  }
+
+  .format_local_hits <- function(hits, mtype_override = NULL) {
+    # Cap later (after usage filter); keep full candidate pool here
+    n <- nrow(hits)
+    rows <- lapply(seq_len(n), function(i) {
+      code <- hits$atc_code[i]
+      ddd_info <- .lookup_ddd(
+        code,
+        data = data,
+        preferred_adm_r = if (usage_active) adm_r else NULL
+      )
+      base_reason <- if (!is.null(mtype_override)) {
+        mtype_override
+      } else {
+        hits$match_type[i]
+      }
+      if (isTRUE(ddd_info$fallback)) {
+        base_reason <- paste0(base_reason, ";ddd_route_fallback")
+      }
+      tibble::tibble(
         query      = query,
-        atc_code   = hits$atc_code[1],
-        atc_name   = hits$atc_name[1],
+        atc_code   = code,
+        atc_name   = hits$atc_name[i],
         ddd        = ddd_info$ddd,
         uom        = ddd_info$uom,
         adm_r      = ddd_info$adm_r,
         source     = "local",
-        match_type = mtype
-      ))
+        match_type = if (!is.null(mtype_override)) {
+          mtype_override
+        } else {
+          hits$match_type[i]
+        },
+        status     = if (isTRUE(ddd_info$fallback)) "resolved" else "resolved",
+        reason     = base_reason
+      )
+    })
+    out <- dplyr::bind_rows(rows)
+    if (isTRUE(detail) || usage_active) {
+      codes_ref <- if (!is.null(.atc_search_env$codes)) {
+        .atc_search_env$codes
+      } else {
+        data
+      }
+      # Drop enrichment already present on search hits to avoid duplicate cols
+      enrich_cols <- c(
+        "l1", "l2", "l3", "l4", "level_path",
+        "anatomical_group", "l1_name", "l2_name", "l3_name", "l4_name",
+        "level_path_name", "routes"
+      )
+      out <- out[, setdiff(names(out), enrich_cols), drop = FALSE]
+      out <- .enrich_atc_hits(out, codes = codes_ref, ddd = .atc_search_env$ddd)
+    }
+    .apply_usage_and_cap(out)
+  }
+
+  # --- Try local ---
+  if (source %in% c("local", "hybrid")) {
+    # Search (includes synonym resolution); keep multi-code hits
+    hits <- search_drug(
+      query,
+      data = data,
+      max_results = search_n,
+      detail = FALSE
+    )
+
+    if (nrow(hits) > 0) {
+      return(.format_local_hits(hits))
     }
 
     # Fuzzy fallback (only if the query bears some resemblance)
     if (isTRUE(fuzzy) && nchar(query) >= 3) {
-      fuzzy_res <- fuzzy_match_drug(query, data = data,
-                                     max_distance = 3L, max_results = 1L)
+      fuzzy_res <- fuzzy_match_drug(
+        query,
+        data = data,
+        max_distance = 3L,
+        max_results = search_n
+      )
       if (nrow(fuzzy_res) > 0 && fuzzy_res$distance[1] <= 3L) {
-        ddd_info <- .lookup_ddd(fuzzy_res$atc_code[1], data = data)
-        return(tibble::tibble(
-          query      = query,
-          atc_code   = fuzzy_res$atc_code[1],
-          atc_name   = fuzzy_res$atc_name[1],
-          ddd        = ddd_info$ddd,
-          uom        = ddd_info$uom,
-          adm_r      = ddd_info$adm_r,
-          source     = "local",
-          match_type = "fuzzy"
-        ))
+        fuzzy_res$match_type <- "fuzzy"
+        return(.format_local_hits(fuzzy_res, mtype_override = "fuzzy"))
       }
     }
 
-    if (source == "local") return(empty_result(query, "local", NA_character_))
+    if (source == "local") {
+      return(empty_result(query, "local", "unresolved", "no_match_local"))
+    }
   }
 
   # --- Try RxNorm API ---
+  rx_err <- NULL
   if (source %in% c("rxnorm", "hybrid")) {
     rx_res <- tryCatch(
       .resolve_rxnorm(query),
-      error = function(e) NULL
+      error = function(e) {
+        rx_err <<- conditionMessage(e)
+        NULL
+      }
     )
 
     if (!is.null(rx_res) && nrow(rx_res) > 0) {
-      return(tibble::tibble(
+      out <- tibble::tibble(
         query      = query,
         atc_code   = rx_res$atc_code[1],
         atc_name   = rx_res$atc_name[1],
@@ -816,16 +1057,38 @@ resolve_atc <- function(query,
         uom        = NA_character_,
         adm_r      = NA_character_,
         source     = "rxnorm",
-        match_type = "rxnorm"
-      ))
+        match_type = "rxnorm",
+        status     = "resolved",
+        reason     = "rxnorm"
+      )
+      if (isTRUE(detail)) {
+        out <- .enrich_atc_hits(
+          out,
+          codes = .atc_search_env$codes,
+          ddd   = .atc_search_env$ddd
+        )
+      }
+      return(.apply_usage_and_cap(out))
+    }
+    if (identical(source, "rxnorm")) {
+      reason <- if (!is.null(rx_err)) {
+        paste0("rxnorm_error:", rx_err)
+      } else {
+        "no_match_rxnorm"
+      }
+      return(empty_result(query, "rxnorm", "unresolved", reason))
     }
   }
 
   # --- Try live (WHO crawl) ---
+  live_err <- NULL
   if (source %in% c("live", "hybrid")) {
     live_res <- tryCatch(
       get_atc_data(query, rate_limit = rate_limit, use_cache = TRUE),
-      error = function(e) NULL
+      error = function(e) {
+        live_err <<- conditionMessage(e)
+        NULL
+      }
     )
 
     if (!is.null(live_res) && nrow(live_res) > 0) {
@@ -837,7 +1100,7 @@ resolve_atc <- function(query,
         )
       } else { list(ddd = NA_character_, uom = NA_character_, adm_r = NA_character_) }
 
-      return(tibble::tibble(
+      out <- tibble::tibble(
         query      = query,
         atc_code   = live_res$atc_code[1],
         atc_name   = live_res$atc_name[1],
@@ -845,25 +1108,57 @@ resolve_atc <- function(query,
         uom        = ddd_info$uom,
         adm_r      = ddd_info$adm_r,
         source     = "live",
-        match_type = "live"
-      ))
+        match_type = "live",
+        status     = "resolved",
+        reason     = "live"
+      )
+      if (isTRUE(detail)) {
+        out <- .enrich_atc_hits(
+          out,
+          codes = .atc_search_env$codes,
+          ddd   = .atc_search_env$ddd
+        )
+      }
+      return(.apply_usage_and_cap(out))
+    }
+    if (identical(source, "live")) {
+      reason <- if (!is.null(live_err)) {
+        paste0("live_error:", live_err)
+      } else {
+        "no_match_live"
+      }
+      return(empty_result(query, "live", "unresolved", reason))
     }
   }
 
-  empty_result(query, source, NA_character_)
+  fail_reason <- "no_match"
+  if (!is.null(live_err)) {
+    fail_reason <- paste0("no_match;live_error:", live_err)
+  } else if (!is.null(rx_err)) {
+    fail_reason <- paste0("no_match;rxnorm_error:", rx_err)
+  }
+  empty_result(query, source, "unresolved", fail_reason)
 }
 
 #' Resolve multiple drug names at once
 #'
 #' @description
 #' Vectorised version of [resolve_atc()] — resolves a character vector of
-#' drug names to their ATC codes. Runs sequentially with rate limiting to
-#' be respectful of the WHO server when live fallback is used.
+#' drug names, or a data frame of prescription rows, to ATC codes.
 #'
-#' @param queries Character vector of drug names to resolve.
+#' When `queries` is a data frame, each row may carry usage context in
+#' columns `indication`, `adm_r`, `dose`, and/or `dose_unit` (aliases
+#' `query` / `drug` / `drug_name` for the name column). Unresolved rows
+#' are kept with `status = "unresolved"` so batch audits stay complete.
+#'
+#' @param queries Character vector of drug names, or a data frame with a
+#'   name column (`query`, `drug`, or `drug_name`) and optional
+#'   `indication`, `adm_r`, `dose`, `dose_unit` columns.
 #' @param source Character; `"hybrid"`, `"local"`, or `"live"`.
 #'   Passed to [resolve_atc()]. Default is `"hybrid"`.
-#' @param ... Additional arguments passed to [resolve_atc()].
+#' @param ... Additional arguments passed to [resolve_atc()] (used as
+#'   defaults when `queries` is a character vector, or when a data-frame
+#'   row leaves a usage field blank).
 #'
 #' @return A tibble stacking the results from each query, with the same
 #'   columns as [resolve_atc()].
@@ -875,18 +1170,61 @@ resolve_atc <- function(query,
 #'
 #' # Offline only
 #' resolve_batch(meds, source = "local")
+#'
+#' # Per-row usage (name + indication + route)
+#' rx <- data.frame(
+#'   query = c("dexamethasone", "dexamethasone"),
+#'   indication = c("systemic", "eye"),
+#'   adm_r = c("O", NA_character_)
+#' )
+#' resolve_batch(rx, source = "local")
 #' }
 #'
 #' @seealso [resolve_atc()] for single-name resolution.
 #' @export
 resolve_batch <- function(queries, source = c("hybrid", "local", "live"), ...) {
   source <- match.arg(source)
-  if (!is.character(queries) || length(queries) == 0L) {
-    stop("queries must be a non-empty character vector", call. = FALSE)
-  }
+  dots <- list(...)
 
   # Preload local DB once
   if (source %in% c("local", "hybrid")) atc_load_db()
+
+  if (is.data.frame(queries)) {
+    if (nrow(queries) == 0L) {
+      stop("queries data frame must have at least one row", call. = FALSE)
+    }
+    name_col <- intersect(c("query", "drug", "drug_name", "name"), names(queries))
+    if (length(name_col) == 0L) {
+      stop(
+        "queries data frame needs a name column: query, drug, drug_name, or name",
+        call. = FALSE
+      )
+    }
+    name_col <- name_col[[1]]
+    results <- lapply(seq_len(nrow(queries)), function(i) {
+      args <- dots
+      args$query <- as.character(queries[[name_col]][i])
+      args$source <- source
+      for (col in c("indication", "adm_r", "dose", "dose_unit")) {
+        if (col %in% names(queries)) {
+          val <- queries[[col]][i]
+          if (!is.null(val) && length(val) == 1L && !is.na(val) &&
+              !(is.character(val) && !nzchar(val))) {
+            args[[col]] <- val
+          }
+        }
+      }
+      do.call(resolve_atc, args)
+    })
+    return(dplyr::bind_rows(results))
+  }
+
+  if (!is.character(queries) || length(queries) == 0L) {
+    stop(
+      "queries must be a non-empty character vector or a data frame",
+      call. = FALSE
+    )
+  }
 
   results <- lapply(queries, function(q) {
     resolve_atc(q, source = source, ...)
@@ -895,49 +1233,210 @@ resolve_batch <- function(queries, source = c("hybrid", "local", "live"), ...) {
   dplyr::bind_rows(results)
 }
 
+# Internal: ATC parent codes L1–L4 for a vector of codes
+#' @keywords internal
+.atc_hierarchy_codes <- function(codes) {
+  codes <- normalize_atc_code(codes)
+  n <- nchar(codes)
+  tibble::tibble(
+    l1 = ifelse(!is.na(codes) & n >= 1L, substr(codes, 1L, 1L), NA_character_),
+    l2 = ifelse(!is.na(codes) & n >= 3L, substr(codes, 1L, 3L), NA_character_),
+    l3 = ifelse(!is.na(codes) & n >= 4L, substr(codes, 1L, 4L), NA_character_),
+    l4 = ifelse(!is.na(codes) & n >= 5L, substr(codes, 1L, 5L), NA_character_)
+  )
+}
+
+# Internal: all DDD administration routes for one or more ATC codes
+#' @keywords internal
+.lookup_routes <- function(codes, ddd = NULL) {
+  if (is.null(ddd)) ddd <- .atc_search_env$ddd
+  if (is.null(ddd) || !"adm_r" %in% names(ddd) || !"atc_code" %in% names(ddd)) {
+    return(rep(NA_character_, length(codes)))
+  }
+  vapply(codes, function(code) {
+    if (is.na(code) || !nzchar(code)) return(NA_character_)
+    rows <- ddd[ddd[["atc_code"]] == code, , drop = FALSE]
+    if (nrow(rows) == 0L) return(NA_character_)
+    routes <- unique(rows[["adm_r"]][!is.na(rows[["adm_r"]]) & rows[["adm_r"]] != ""])
+    if (length(routes) == 0L) return(NA_character_)
+    paste(routes, collapse = "; ")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Internal: enrich ATC hit rows with hierarchy + routes
+#' @keywords internal
+.enrich_atc_hits <- function(hits, codes = NULL, ddd = NULL) {
+  if (is.null(hits) || !is.data.frame(hits)) {
+    return(hits)
+  }
+  if (nrow(hits) == 0L) {
+    # Ensure enrichment columns exist on empty frames
+    extra <- c(
+      "l1", "l2", "l3", "l4", "level_path",
+      "anatomical_group", "l1_name", "l2_name", "l3_name", "l4_name",
+      "level_path_name", "routes"
+    )
+    for (nm in setdiff(extra, names(hits))) {
+      hits[[nm]] <- character(0)
+    }
+    return(hits)
+  }
+  if (!"atc_code" %in% names(hits)) return(hits)
+
+  if (is.null(codes)) codes <- .atc_search_env$codes
+  if (is.null(ddd)) ddd <- .atc_search_env$ddd
+
+  hier <- .atc_hierarchy_codes(hits[["atc_code"]])
+  for (nm in names(hier)) hits[[nm]] <- hier[[nm]]
+
+  grp <- .anatomical_group_names()
+  hits[["anatomical_group"]] <- unname(grp[hits[["l1"]]])
+
+  name_lookup <- character(0)
+  if (!is.null(codes) && all(c("atc_code", "atc_name") %in% names(codes))) {
+    name_lookup <- stats::setNames(
+      as.character(codes[["atc_name"]]),
+      as.character(codes[["atc_code"]])
+    )
+    # Prefer first occurrence if duplicates
+    name_lookup <- name_lookup[!duplicated(names(name_lookup))]
+  }
+  lookup_name <- function(keys) {
+    if (length(name_lookup) == 0L) return(rep(NA_character_, length(keys)))
+    out <- unname(name_lookup[keys])
+    out[is.na(keys) | keys == ""] <- NA_character_
+    out
+  }
+  hits[["l1_name"]] <- lookup_name(hits[["l1"]])
+  # WHO crawl often omits bare Level-1 letters; use anatomical group names
+  miss_l1 <- is.na(hits[["l1_name"]]) | hits[["l1_name"]] == ""
+  hits[["l1_name"]][miss_l1] <- hits[["anatomical_group"]][miss_l1]
+  hits[["l2_name"]] <- lookup_name(hits[["l2"]])
+  hits[["l3_name"]] <- lookup_name(hits[["l3"]])
+  hits[["l4_name"]] <- lookup_name(hits[["l4"]])
+
+  # Readable L1→L5 path (codes and names) so parent levels are visible in print
+  hits[["level_path"]] <- vapply(seq_len(nrow(hits)), function(i) {
+    parts <- c(
+      hits[["l1"]][i], hits[["l2"]][i], hits[["l3"]][i],
+      hits[["l4"]][i], hits[["atc_code"]][i]
+    )
+    paste(unique(parts[!is.na(parts) & parts != ""]), collapse = " > ")
+  }, character(1), USE.NAMES = FALSE)
+
+  hits[["level_path_name"]] <- vapply(seq_len(nrow(hits)), function(i) {
+    parts <- c(
+      hits[["l1_name"]][i], hits[["l2_name"]][i], hits[["l3_name"]][i],
+      hits[["l4_name"]][i], hits[["atc_name"]][i]
+    )
+    paste(parts[!is.na(parts) & parts != ""], collapse = " > ")
+  }, character(1), USE.NAMES = FALSE)
+
+  hits[["routes"]] <- .lookup_routes(hits[["atc_code"]], ddd = ddd)
+
+  # Preferred DDD fields if missing (search_drug path)
+  if (!"ddd" %in% names(hits) || !"adm_r" %in% names(hits)) {
+    ddd_rows <- lapply(hits[["atc_code"]], function(code) {
+      info <- .lookup_ddd(code, data = ddd)
+      tibble::tibble(
+        ddd   = info$ddd,
+        uom   = info$uom,
+        adm_r = info$adm_r
+      )
+    })
+    ddd_bind <- dplyr::bind_rows(ddd_rows)
+    if (!"ddd" %in% names(hits)) hits[["ddd"]] <- ddd_bind$ddd
+    if (!"uom" %in% names(hits)) hits[["uom"]] <- ddd_bind$uom
+    if (!"adm_r" %in% names(hits)) hits[["adm_r"]] <- ddd_bind$adm_r
+  }
+
+  preferred <- c(
+    "match_type", "query", "atc_code", "atc_name", "level",
+    "l1", "l2", "l3", "l4", "level_path",
+    "anatomical_group", "l1_name", "l2_name", "l3_name", "l4_name",
+    "level_path_name",
+    "routes", "ddd", "uom", "adm_r",
+    "source", "status", "reason", "distance"
+  )
+  front <- preferred[preferred %in% names(hits)]
+  back  <- setdiff(names(hits), front)
+  hits[, c(front, back), drop = FALSE]
+}
+
 # Internal: look up DDD for a single ATC code
 #' @keywords internal
-.lookup_ddd <- function(code, data = NULL) {
-  if (is.null(data)) {
-    if (!is.null(.atc_search_env$ddd)) {
-      data <- .atc_search_env$ddd
-    } else {
-      return(list(ddd = NA_character_, uom = NA_character_,
-                  adm_r = NA_character_))
-    }
+.lookup_ddd <- function(code, data = NULL, preferred_adm_r = NULL) {
+  empty <- list(
+    ddd = NA_character_, uom = NA_character_,
+    adm_r = NA_character_, fallback = FALSE
+  )
+
+  # Prefer an explicit DDD table; codes-only frames fall back to search env
+  if (!is.null(data) && is.data.frame(data) && "ddd" %in% names(data) &&
+      "atc_code" %in% names(data)) {
+    # use as-is
+  } else if (!is.null(.atc_search_env$ddd)) {
+    data <- .atc_search_env$ddd
+  } else if (!is.null(data) && is.data.frame(data) && "ddd" %in% names(data)) {
+    # rare: ddd column without atc_code
+  } else {
+    return(empty)
   }
 
-  # Prefer oral route
+  if (is.null(data) || !"atc_code" %in% names(data)) return(empty)
+
   ddd_rows <- data[data[["atc_code"]] == code, , drop = FALSE]
-  if (nrow(ddd_rows) == 0) {
-    return(list(ddd = NA_character_, uom = NA_character_,
-                adm_r = NA_character_))
+  if (nrow(ddd_rows) == 0) return(empty)
+
+  want <- character(0)
+  if (!is.null(preferred_adm_r) && length(preferred_adm_r) > 0L &&
+      !is.na(preferred_adm_r[1]) && nzchar(as.character(preferred_adm_r[1]))) {
+    want <- .normalize_adm_r(preferred_adm_r)
   }
 
-  # Prefer oral, then first non-NA DDD
+  pick_row <- function(rows, fallback = FALSE) {
+    list(
+      ddd = as.character(rows[["ddd"]][1]),
+      uom = if ("uom" %in% names(rows)) as.character(rows[["uom"]][1]) else NA_character_,
+      adm_r = if ("adm_r" %in% names(rows)) as.character(rows[["adm_r"]][1]) else NA_character_,
+      fallback = fallback
+    )
+  }
+
+  valid_mask <- if ("ddd" %in% names(ddd_rows)) {
+    !is.na(ddd_rows[["ddd"]]) & ddd_rows[["ddd"]] != "NA" & ddd_rows[["ddd"]] != ""
+  } else {
+    rep(FALSE, nrow(ddd_rows))
+  }
+
+  # Exact preferred route
+  if (length(want) > 0L && "adm_r" %in% names(ddd_rows)) {
+    hit <- ddd_rows[
+      valid_mask & !is.na(ddd_rows[["adm_r"]]) &
+        toupper(ddd_rows[["adm_r"]]) == toupper(want),
+      ,
+      drop = FALSE
+    ]
+    if (nrow(hit) > 0L) return(pick_row(hit, fallback = FALSE))
+  }
+
+  # Default preference: oral, then first valid (flag fallback if a route was requested)
   if ("adm_r" %in% names(ddd_rows)) {
-    oral <- ddd_rows[!is.na(ddd_rows[["adm_r"]]) &
-                     ddd_rows[["adm_r"]] == "O", , drop = FALSE]
-    if (nrow(oral) > 0 && "ddd" %in% names(oral) &&
-        !is.na(oral[["ddd"]][1]) && oral[["ddd"]][1] != "NA") {
-      return(list(ddd   = as.character(oral[["ddd"]][1]),
-                  uom   = as.character(oral[["uom"]][1]),
-                  adm_r = "O"))
+    oral <- ddd_rows[
+      valid_mask & !is.na(ddd_rows[["adm_r"]]) & ddd_rows[["adm_r"]] == "O",
+      ,
+      drop = FALSE
+    ]
+    if (nrow(oral) > 0L) {
+      return(pick_row(oral, fallback = length(want) > 0L && toupper(want) != "O"))
     }
   }
 
-  # Fall back to first row with a non-NA DDD
-  if ("ddd" %in% names(ddd_rows)) {
-    valid <- ddd_rows[!is.na(ddd_rows[["ddd"]]) &
-                      ddd_rows[["ddd"]] != "NA", , drop = FALSE]
-    if (nrow(valid) > 0) {
-      return(list(ddd   = as.character(valid[["ddd"]][1]),
-                  uom   = as.character(valid[["uom"]][1]),
-                  adm_r = as.character(valid[["adm_r"]][1])))
-    }
+  if (any(valid_mask)) {
+    return(pick_row(ddd_rows[valid_mask, , drop = FALSE], fallback = length(want) > 0L))
   }
 
-  list(ddd = NA_character_, uom = NA_character_, adm_r = NA_character_)
+  empty
 }
 
 # Internal: resolve a drug name via RxNorm REST API

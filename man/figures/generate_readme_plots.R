@@ -21,8 +21,8 @@ ddd_csv   <- file.path(cache_dir, "WHO_ATC_DDD.csv")
 
 if (!file.exists(codes_csv) || !file.exists(ddd_csv)) {
   # Try loading from local inst/extdata/ (development use only)
-  codes_csv <- "inst/extdata/WHO_ATC_codes_2026-07-14.csv"
-  ddd_csv   <- "inst/extdata/WHO_ATC_DDD_2026-07-14.csv"
+  codes_csv <- "inst/extdata/WHO_ATC_codes_2026-12-08.csv"
+  ddd_csv   <- "inst/extdata/WHO_ATC_DDD_2026-12-08.csv"
 }
 
 stopifnot(file.exists(codes_csv), file.exists(ddd_csv))

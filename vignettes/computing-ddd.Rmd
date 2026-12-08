@@ -26,7 +26,10 @@ knitr::opts_chunk$set(
 ```
 
 ```{r include-lightbox, echo=FALSE, results='asis'}
-knitr::asis_output(paste(readLines('lightbox.html'), collapse='\n'))
+lightbox_file <- file.path(dirname(knitr::current_input()), 'lightbox.html')
+if (file.exists(lightbox_file)) {
+  knitr::asis_output(paste(readLines(lightbox_file), collapse = '\n'))
+}
 ```
 
 # Introduction
@@ -424,9 +427,9 @@ Do **not** use DID to judge the appropriateness of individual prescriptions.
 
 ### Use the Same Data Snapshot for Reproducibility
 
-The package bundles a fixed WHO snapshot (`2026-07-14`). For published
-research, always cite the snapshot date so others can reproduce your
-results exactly.
+WHO data are not redistributed with the package. After
+`atc_download()`, cite the cached snapshot date and the SHA256
+manifest from `atc_manifest()` so others can freeze the same index.
 
 ---
 

@@ -1,7 +1,7 @@
 ^\.github$
+^\.git$
 ^docs$
 ^_pkgdown\.yml$
-^vignettes/.*\.html$
 ^README-assets$
 ^\.Rproj\.user$
 ^pkgdown$
@@ -17,8 +17,6 @@
 ^MANIFEST\.csv$
 ^README\.Rmd$
 ^Rplots\.pdf$
-^WHO_ATC_.*\.csv$
-^inst/extdata/WHO_ATC_.*\.csv$
 ^create_logo\.R$
 ^run_install\.R$
 ^cran-comments\.md$
@@ -29,3 +27,16 @@
 ^man/figures/generate_readme_plots\.R$
 ^\.zenodo\.json$
 ^zenodo$
+^manuscript$
+^AGENTS\.md$
+^\.codebase-memory$
+^CITATION\.cff$
+^atc_network\.R$
+^bold_plots\.R$
+^fancy_plots\.R$
+^_benchmark$
+^_scifig_tmp$
+^resolve_atc_dexamethasone.*\.csv$
+^texput\.log$
+^man/figures/make_atcddd_overview\.R$
+^man/figures/render_overview_longcompass\.py$

@@ -26,7 +26,10 @@ knitr::opts_chunk$set(
 ```
 
 ```{r include-lightbox, echo=FALSE, results='asis'}
-knitr::asis_output(paste(readLines('lightbox.html'), collapse='\n'))
+lightbox_file <- file.path(dirname(knitr::current_input()), 'lightbox.html')
+if (file.exists(lightbox_file)) {
+  knitr::asis_output(paste(readLines(lightbox_file), collapse = '\n'))
+}
 ```
 
 # Introduction
@@ -201,8 +204,8 @@ cat("Topical dermatologicals with DDD:",
 res <- atc_crawl(roots = "D", max_codes = 50)
 paths <- atc_write_csv(res, dir = "output", stamp = TRUE)
 # Creates:
-#   output/WHO_ATC_codes_2025-07-14.csv
-#   output/WHO_ATC_DDD_2025-07-14.csv
+#   output/WHO_ATC_codes_2026-12-08.csv
+#   output/WHO_ATC_DDD_2026-12-08.csv
 ```
 
 ## Generate Reproducibility Manifests
@@ -301,7 +304,7 @@ atc_codes %>%
   scale_fill_brewer(palette = "Set2") +
   labs(
     title    = "Distribution of ATC Codes by Hierarchy Level",
-    subtitle = paste("Bundled WHO data snapshot:", nrow(atc_codes), "total codes"),
+    subtitle = paste("Cached WHO data snapshot:", nrow(atc_codes), "total codes"),
     x        = NULL,
     y        = "Number of Codes",
     caption  = "Source: WHO ATC/DDD Index"
@@ -369,7 +372,7 @@ atc_write_manifest(paths)
 |---------|-------------|----------|
 | Many `NA` in DDD column | Expected for topicals, combinations, ophthalmics, otics | See *Understanding DDD Data Quality* above |
 | Slow crawling | Server latency or low `rate` value | Increase `rate` to 0.5–1.0; use `max_codes` for testing |
-| HTTP errors | WHO website down or network issue | Check https://www.whocc.no/atc_ddd_index/ |
+| HTTP errors | WHO website down or network issue | Check https://atcddd.fhi.no/atc_ddd_index/ |
 | Out of memory | Full crawl too large | Crawl one group at a time with `max_codes` |
 
 ---

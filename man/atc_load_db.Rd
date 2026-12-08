@@ -32,7 +32,7 @@ search functions call it automatically on first use).
 \strong{Data source:} ATC/DDD Index, © WHO Collaborating Centre for Drug
 Statistics Methodology. Available from \url{https://atcddd.fhi.no/}
 subject to the provider's terms of use. The data are not distributed
-with this package. See \url{https://www.whocc.no/use_of_atc_ddd/}.
+with this package. See \url{https://atcddd.fhi.no/use_of_atc_ddd/}.
 }
 
 \examples{

@@ -341,7 +341,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 
 **Package source code:** MIT © 2025 Lucas VHH TRAN. See [LICENSE.md](LICENSE.md).
 
-**ATC/DDD data:** © WHO Collaborating Centre for Drug Statistics Methodology. Available from <https://atcddd.fhi.no/> subject to the provider's terms of use. **The data are not distributed with this package.** Users must explicitly retrieve the data via `atc_download()`. Downloaded data retain the original copyright and terms of the WHO Collaborating Centre. See <https://www.whocc.no/use_of_atc_ddd/> for details.
+**ATC/DDD data:** © WHO Collaborating Centre for Drug Statistics Methodology. Available from <https://atcddd.fhi.no/> subject to the provider's terms of use. **Built source packages exclude WHO data.** Users retrieve the data via `atc_download()`. Downloaded data retain the original copyright and terms of the WHO Collaborating Centre. See <https://atcddd.fhi.no/use_of_atc_ddd/> for details.
 
 ---
 

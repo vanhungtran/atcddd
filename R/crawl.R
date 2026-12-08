@@ -102,7 +102,8 @@ atc_fetch_code <- function(code, rate = 0.5, quiet = FALSE) {
 #' @param max_codes Integer; limit on number of codes to visit (default: `Inf`).
 #' @param quiet Logical; reduce informational messages (default: FALSE).
 #'
-#' @return A list with `codes` and `ddd` tibbles.
+#' @return A list with `codes` and `ddd` tibbles, plus `failed` (codes that
+#'   raised an error while fetching, with the error message).
 #'
 #' @seealso [atc_write_csv()], [atc_roots_default()]
 #'
@@ -129,6 +130,7 @@ atc_crawl <- function(roots = atc_roots_default(),
 
   all_codes <- tibble::tibble(atc_code = character(), atc_name = character())
   all_ddd   <- .empty_ddd()
+  failed    <- tibble::tibble(atc_code = character(), error = character())
 
   pb <- NULL
   if (isTRUE(progress)) pb <- cli::cli_progress_bar("Crawling ATC/DDD", total = NA)
@@ -142,13 +144,22 @@ atc_crawl <- function(roots = atc_roots_default(),
     visited[[code]] <- TRUE
     n_processed <- n_processed + 1L
 
+    err_msg <- NULL
     res <- tryCatch(
       atc_fetch_code(code, rate = rate, quiet = quiet),
       error = function(e) {
+        err_msg <<- conditionMessage(e)
         NULL
       }
     )
     if (is.null(res)) {
+      failed <- dplyr::bind_rows(
+        failed,
+        tibble::tibble(
+          atc_code = code,
+          error = if (is.null(err_msg)) "fetch_returned_null" else err_msg
+        )
+      )
       if (!is.null(pb)) cli::cli_progress_update()
       next
     }
@@ -196,5 +207,12 @@ atc_crawl <- function(roots = atc_roots_default(),
   all_ddd <- all_ddd |>
     dplyr::mutate(dplyr::across(dplyr::any_of("atc_code"), toupper))
 
-  list(codes = all_codes, ddd = all_ddd)
+  if (nrow(failed) > 0L && !isTRUE(quiet)) {
+    cli::cli_warn(c(
+      "i" = "{nrow(failed)} ATC code{?s} failed during crawl.",
+      "i" = "See result$failed for codes and error messages."
+    ))
+  }
+
+  list(codes = all_codes, ddd = all_ddd, failed = failed)
 }

@@ -69,7 +69,7 @@
 #' which translates to a maximum of 2 requests per second.
 #'
 #' @source WHO Collaborating Centre for Drug Statistics Methodology:
-#' \url{https://www.whocc.no/atc_ddd_index/}
+#' \url{https://atcddd.fhi.no/atc_ddd_index/}
 #'
 #' @examples
 #' \donttest{

@@ -65,13 +65,13 @@
 #' Statistics Methodology. Available from \url{https://atcddd.fhi.no/}
 #' subject to the provider's terms of use. The data are not distributed
 #' with this package. Downloaded data retain the original copyright.
-#' See \url{https://www.whocc.no/use_of_atc_ddd/} for details.
+#' See \url{https://atcddd.fhi.no/use_of_atc_ddd/} for details.
 #'
-#' @author Lucas VHH TRAN \email{tranhungydhcm@@gmail.com}
+#' @author Lucas VHH Tran \email{lucas.tran@@ck-care.ch}
 #'
 #' @seealso
 #' \itemize{
-#'   \item WHO ATC/DDD Index: \url{https://www.whocc.no/atc_ddd_index/}
+#'   \item WHO ATC/DDD Index: \url{https://atcddd.fhi.no/atc_ddd_index/}
 #'   \item Package Repository: \url{https://github.com/vanhungtran/atcddd}
 #'   \item \code{\link{atc_download}} to acquire the data
 #'   \item \code{\link{atc_load_db}} to load cached data

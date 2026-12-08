@@ -7,12 +7,16 @@
 resolve_batch(queries, source = c("hybrid", "local", "live"), ...)
 }
 \arguments{
-\item{queries}{Character vector of drug names to resolve.}
+\item{queries}{Character vector of drug names, or a data frame with a
+name column (\code{query}, \code{drug}, or \code{drug_name}) and optional
+\code{indication}, \code{adm_r}, \code{dose}, \code{dose_unit} columns.}
 
 \item{source}{Character; \code{"hybrid"}, \code{"local"}, or \code{"live"}.
 Passed to \code{\link[=resolve_atc]{resolve_atc()}}. Default is \code{"hybrid"}.}
 
-\item{...}{Additional arguments passed to \code{\link[=resolve_atc]{resolve_atc()}}.}
+\item{...}{Additional arguments passed to \code{\link[=resolve_atc]{resolve_atc()}} (used as
+defaults when \code{queries} is a character vector, or when a data-frame
+row leaves a usage field blank).}
 }
 \value{
 A tibble stacking the results from each query, with the same
@@ -20,8 +24,12 @@ columns as \code{\link[=resolve_atc]{resolve_atc()}}.
 }
 \description{
 Vectorised version of \code{\link[=resolve_atc]{resolve_atc()}} — resolves a character vector of
-drug names to their ATC codes. Runs sequentially with rate limiting to
-be respectful of the WHO server when live fallback is used.
+drug names, or a data frame of prescription rows, to ATC codes.
+
+When \code{queries} is a data frame, each row may carry usage context in
+columns \code{indication}, \code{adm_r}, \code{dose}, and/or \code{dose_unit} (aliases
+\code{query} / \code{drug} / \code{drug_name} for the name column). Unresolved rows
+are kept with \code{status = "unresolved"} so batch audits stay complete.
 }
 \examples{
 \donttest{
@@ -30,6 +38,14 @@ resolve_batch(meds)
 
 # Offline only
 resolve_batch(meds, source = "local")
+
+# Per-row usage (name + indication + route)
+rx <- data.frame(
+  query = c("dexamethasone", "dexamethasone"),
+  indication = c("systemic", "eye"),
+  adm_r = c("O", NA_character_)
+)
+resolve_batch(rx, source = "local")
 }
 
 }

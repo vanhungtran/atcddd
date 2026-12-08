@@ -53,7 +53,14 @@ fancy_plots.R
 create_logo.R
 _benchmark/
 
-# Claude Code local artifacts (not pushed)
+# WHO-derived ATC/DDD snapshots — local only; do not redistribute
+inst/extdata/WHO_ATC_*.csv
+
+# Local tool artifacts (not pushed)
 .claude/
 .codebase-memory/
 docs/superpowers/
+AGENTS.md
+manuscript/jss.cls
+manuscript/jss.bst
+manuscript/jsslogo.jpg

@@ -4,7 +4,7 @@
 \alias{search_drug}
 \title{Search for drugs by name in the ATC database}
 \usage{
-search_drug(query, data = NULL, max_results = 20L)
+search_drug(query, data = NULL, max_results = 20L, detail = TRUE)
 }
 \arguments{
 \item{query}{Character scalar; the drug name or partial name to search for.
@@ -15,10 +15,16 @@ custom source). If \code{NULL}, the cached database is loaded automatically.}
 
 \item{max_results}{Integer; maximum number of results to return.
 Default is 20.}
+
+\item{detail}{Logical; if \code{TRUE} (default), enrich each hit with ATC
+hierarchy columns (\code{l1}--\code{l4}, parent names, anatomical group) and
+DDD route information (\code{routes}, preferred \code{ddd}/\code{uom}/\code{adm_r}).}
 }
 \value{
 A tibble of matching ATC codes and names, sorted by match quality
 (best matches first). Returns a 0-row tibble if no matches are found.
+With \code{detail = TRUE}, additional columns describe the ATC parents and
+available administration routes from the DDD table.
 }
 \description{
 Searches the cached WHO ATC database for drugs matching a query string.
@@ -27,6 +33,10 @@ match → word-boundary match. Results are ranked by match quality.
 
 This function works \strong{fully offline} against the cached data — no
 internet connection is needed once the database is loaded.
+
+Substances with multiple ATC codes (for example dexamethasone across
+systemic, topical, and sensory-organ groups) return one row per code
+so callers can link each hit to its anatomical group and routes.
 }
 \section{Match Types}{
 
@@ -45,6 +55,8 @@ search_drug("aspirin")
 search_drug("paracetamol")
 search_drug("statin", max_results = 10)
 search_drug("hydrocortisone")
+# Multi-code substance: body system (l1) and routes help disambiguate
+search_drug("dexamethasone", max_results = 20)
 }
 
 }

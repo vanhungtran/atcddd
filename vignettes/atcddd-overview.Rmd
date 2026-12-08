@@ -1,0 +1,99 @@
+---
+title: "Overview of atcddd: ATC/DDD Retrieval, Name Resolution, and Utilisation"
+author: "Lucas VHH Tran"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    includes:
+      in_header: header.html
+vignette: >
+  %\VignetteIndexEntry{Overview of atcddd: ATC/DDD Retrieval, Name Resolution, and Utilisation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>",
+  message  = FALSE,
+  warning  = FALSE
+)
+```
+
+```{r include-lightbox, echo=FALSE, results='asis'}
+lightbox_file <- file.path(dirname(knitr::current_input()), "lightbox.html")
+if (file.exists(lightbox_file)) {
+  knitr::asis_output(paste(readLines(lightbox_file), collapse = "\n"))
+}
+```
+
+## Package architecture overview
+
+`atcddd` provides a reproducible R workflow for the WHO Anatomical Therapeutic
+Chemical (ATC) classification and Defined Daily Dose (DDD) index: retrieve a
+versioned index into a local user cache, resolve heterogeneous drug names,
+navigate the five-level hierarchy, and convert prescription quantities to DDD
+and DID measures while retaining provenance and unresolved cases.
+
+WHO-derived snapshots are **not** redistributed with the package. Users call
+`atc_download()` once; cached files remain under WHOCC copyright on the local
+machine.
+
+```{r overview-fig, echo = FALSE, out.width = "100%", fig.cap = "Architectural overview of the atcddd R package: inputs and provenance, download and cache, multi-stage name resolution, core API, cached objects, DDD/DID computation, and audit outputs."}
+knitr::include_graphics("atcddd_overview.png")
+```
+
+## Workflow stages
+
+1. **Input and provenance.** Prescription or free-text medication mentions,
+   optional brand/synonym tables, and a SHA256 manifest goal for frozen
+   analyses.
+2. **Download and cache.** `atc_download()` retrieves the WHO index with
+   polite rate limiting; `atc_load_db()` loads date-stamped CSVs from the
+   user cache for offline use.
+3. **Resolve drug names.** A staged pipeline: synonym → common-name regex →
+   exact → prefix/contains/word → fuzzy Levenshtein → optional RxNorm or live
+   WHO fallback, with `match_type` and confidence labels.
+4. **Core R functions.** Search (`search_drug`, `resolve_atc`,
+   `resolve_batch`, `atc_from_text`), hierarchy (`atc_children`,
+   `atc_descendants`), and utilisation (`compute_ddd`, `compute_did`).
+5. **Objects and utilities.** In-memory `codes` / `ddd` / `synonyms` tibbles;
+   structured `status` / `reason` columns; route fallback warnings; unit
+   families (mass, IU, volume, mmol, tablet).
+6. **DDD / DID compute.** Route-specific DDD lookup, automatic unit
+   conversion within compatible families, and
+   $\mathrm{DID} = 1000 \times \sum \mathrm{DDD} / (P \times D)$.
+7. **Outputs and audit.** Resolved ATC tables, utilisation results, and
+   checksum manifests for replication.
+
+## Minimal example
+
+```{r example, eval = FALSE}
+library(atcddd)
+
+# One-time retrieval into the local user cache
+atc_download()
+
+db <- atc_load_db()
+nrow(db$codes)
+
+resolve_atc("aspirin")
+resolve_batch(c("lipitor", "metformin 500mg", "acetominophen"))
+
+prescriptions <- data.frame(
+  atc_code = c("N02BE01", "A10BA02"),
+  amount   = c(1000, 500),
+  unit     = c("mg", "mg"),
+  adm_r    = c("O", "O")
+)
+compute_ddd(prescriptions)
+```
+
+To regenerate the architecture figure:
+
+```r
+source("man/figures/make_atcddd_overview.R")
+```

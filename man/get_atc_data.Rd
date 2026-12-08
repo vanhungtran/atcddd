@@ -5,7 +5,7 @@
 \title{Get ATC Classification Data from WHO Database}
 \source{
 WHO Collaborating Centre for Drug Statistics Methodology:
-\url{https://www.whocc.no/atc_ddd_index/}
+\url{https://atcddd.fhi.no/atc_ddd_index/}
 }
 \usage{
 get_atc_data(

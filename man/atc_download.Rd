@@ -42,6 +42,15 @@ Downloaded data are stored as CSV files in the directory returned by
 \code{rappdirs::user_cache_dir("atcddd")} and are reused across
 sessions. Call \code{atc_download(refresh = TRUE)} to fetch a fresh
 copy when the WHO site publishes an update (typically twice yearly).
+
+\strong{Existing ATC/DDD files are never deleted before a successful update.}
+The crawl runs first; only after non-empty tables are validated are the
+live cache files replaced (via temporary files). On failure the previous
+cache remains unchanged. A \code{.previous.csv} backup of the last good cache
+is kept beside the live files.
+
+Local developer snapshots under \code{inst/extdata/WHO_ATC_*.csv} are
+never modified or removed by this function.
 }
 \section{Data Copyright}{
 
@@ -49,7 +58,7 @@ copy when the WHO site publishes an update (typically twice yearly).
 Statistics Methodology. Available from \url{https://atcddd.fhi.no/}
 subject to the provider's terms of use. Downloaded data retain the
 original copyright and terms of the WHO Collaborating Centre. See
-\url{https://www.whocc.no/use_of_atc_ddd/} for details.
+\url{https://atcddd.fhi.no/use_of_atc_ddd/} for details.
 }
 
 \examples{

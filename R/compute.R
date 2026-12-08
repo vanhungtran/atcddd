@@ -314,6 +314,7 @@ compute_ddd <- function(x, adm_r = "O", ...) {
 
   # ---- Fallback for unmatched rows ----
   unmatched <- is.na(x[["ddd_value"]])
+  route_fallback_codes <- character(0)  # track fallback usage for warning
   if (any(unmatched)) {
     # Build a named vector for fast fallback lookup
     fwd <- fallback_ddds[["ddd_value"]]
@@ -322,8 +323,27 @@ compute_ddd <- function(x, adm_r = "O", ...) {
     names(fun) <- fallback_ddds[["atc_code"]]
 
     codes_missing <- x[["atc_code"]][unmatched]
+
+    # Detect which codes needed fallback AND had a route-specific lookup failure
+    # (i.e., they had a route specified but no matching DDD for that route)
+    has_route <- !is.na(x[["adm_r_up"]][unmatched])
+    fallback_hit <- !is.na(fwd[codes_missing])
+    route_fallback_idx <- unmatched & has_route & fallback_hit
+    if (any(route_fallback_idx)) {
+      route_fallback_codes <- unique(x[["atc_code"]][route_fallback_idx])
+    }
+
     x[["ddd_value"]][unmatched] <- fwd[codes_missing]
     x[["ddd_unit"]][unmatched]  <- fun[codes_missing]
+  }
+
+  # ---- Warn about fallback with different route ----
+  if (length(route_fallback_codes) > 0) {
+    cli::cli_warn(paste(
+      "No route-specific DDD found for the requested route(s);",
+      "using first available DDD (possibly different route) for:",
+      "{.val {route_fallback_codes}}"
+    ))
   }
 
   # ---- Warn about ATC codes with no DDD whatsoever ----
@@ -381,11 +401,31 @@ compute_ddd <- function(x, adm_r = "O", ...) {
     }
   }
 
+  # ---- Build status and reason columns ----
+  x <- x |>
+    dplyr::mutate(
+      status = dplyr::case_when(
+        is.na(.data$ddd_value)                             ~ "no_ddd",
+        is.na(.data$ddd_ratio)                             ~ "unit_incompatible",
+        .data$atc_code %in% route_fallback_codes           ~ "route_fallback",
+        TRUE                                               ~ "ok"
+      ),
+      reason = dplyr::case_when(
+        status == "no_ddd"                                 ~ "No DDD entry found in WHO index for this ATC code",
+        status == "unit_incompatible"                      ~
+          "Prescription unit is incompatible with WHO DDD unit",
+        status == "route_fallback"                         ~
+          "No DDD for requested route; used first available DDD",
+        status == "ok"                                     ~ ""
+      )
+    )
+
   # ---- Clean up and return ----
   x <- x |> dplyr::select(-"adm_r_up")
 
   # Restore original column order: input columns first, then computed columns
-  computed <- c("ddd_value", "ddd_unit", "total_amount", "ddd_ratio")
+  computed <- c("ddd_value", "ddd_unit", "total_amount", "ddd_ratio",
+                "status", "reason")
   x <- x[, c(setdiff(names(x), computed), computed), drop = FALSE]
 
   tibble::as_tibble(x)
