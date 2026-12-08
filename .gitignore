@@ -52,6 +52,7 @@ bold_plots.R
 fancy_plots.R
 create_logo.R
 _benchmark/
+_scifig_tmp/
 
 # WHO-derived ATC/DDD snapshots — local only; do not redistribute
 inst/extdata/WHO_ATC_*.csv

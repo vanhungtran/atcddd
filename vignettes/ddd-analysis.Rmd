@@ -155,7 +155,11 @@ atc_ddd %>%
   ggplot(aes(x = reorder(anatomical_group, pct), y = pct, fill = pct)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = paste0(pct, "%")), hjust = -0.2, size = 3.5) +
-  scale_fill_viridis_c(option = "mako", direction = -1, guide = "none") +
+  # scifig sequential: pale → blue_secondary → blue_main
+  scale_fill_gradientn(
+    colours = c("#E8F0F8", "#3775BA", "#0F4D92"),
+    guide = "none"
+  ) +
   coord_flip(ylim = c(0, 100)) +
   labs(
     title    = "DDD Coverage by Anatomical Group",
@@ -163,10 +167,14 @@ atc_ddd %>%
     x        = "ATC Anatomical Group",
     y        = "% with DDD Value"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5, color = "grey40")
+    plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 

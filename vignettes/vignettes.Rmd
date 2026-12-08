@@ -299,9 +299,12 @@ atc_codes %>%
     "Level 5\n(Substance)"
   ))) %>%
   ggplot(aes(x = level, y = n, fill = level)) +
-  geom_col(width = 0.7, alpha = 0.9) +
+  geom_col(width = 0.7) +
   geom_text(aes(label = scales::comma(n)), vjust = -0.5, size = 3.5) +
-  scale_fill_brewer(palette = "Set2") +
+  # scifig role hexes (house palette; no viridis / Set2)
+  scale_fill_manual(values = c(
+    "#0F4D92", "#3775BA", "#42949E", "#9A4D8E", "#B64342"
+  )) +
   labs(
     title    = "Distribution of ATC Codes by Hierarchy Level",
     subtitle = paste("Cached WHO data snapshot:", nrow(atc_codes), "total codes"),
@@ -309,12 +312,15 @@ atc_codes %>%
     y        = "Number of Codes",
     caption  = "Source: WHO ATC/DDD Index"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
     legend.position = "none",
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title      = element_text(face = "bold", hjust = 0.5),
     plot.subtitle   = element_text(hjust = 0.5, color = "grey40"),
-    panel.grid.major.x = element_blank()
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 

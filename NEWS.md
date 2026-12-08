@@ -2,6 +2,9 @@
 
 ## Changes
 
+- README, network, and overview figures restyled to a Nature-style house
+  palette (role-named colours, white panel, L-shaped axes). Plot generators
+  read `SCIFIG_SKILL` / `SCIFIG_PYTHON` from the environment.
 - Overview vignette (`vignettes/atcddd-overview.Rmd`) walks through each
   exported function with runnable synthetic-data examples, following the
   architecture figure stages (download, validate, resolve, hierarchy, DDD/DID,

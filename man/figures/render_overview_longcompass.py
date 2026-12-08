@@ -16,22 +16,23 @@ OUT_MAN = Path(r"C:\Users\lucas\OneDrive\Statistics\atcddd\man\figures\atcddd_ov
 OUT_VIG = Path(r"C:\Users\lucas\OneDrive\Statistics\atcddd\vignettes\atcddd_overview.png")
 LOGO = Path(r"C:\Users\lucas\OneDrive\Statistics\atcddd\man\figures\logo.png")
 
-# From scifig reference + band sampling
+# scifig role hexes + pale band fills (longcompass geometry kept)
 BG = "#FFFFFF"
-MAROON = "#8C3B63"
-INK = "#293753"
-MUTED = "#3C728C"
-TEAL = "#4DA0A5"
-TEAL_INK = "#387F7D"
-PINK = "#E8C5C9"
-PINK_DK = "#CAA6A4"
-ORANGE = "#C66E52"
-CYAN = "#B5DBDA"
+MAROON = "#B64342"      # red_strong (contrast / core band)
+INK = "#333333"         # axis ink
+MUTED = "#3775BA"       # blue_secondary
+TEAL = "#42949E"        # teal
+TEAL_INK = "#0F4D92"    # blue_main
+PINK = "#E9A6A1"        # red_2 tint
+PINK_DK = "#CFCECE"     # neutral
+ORANGE = "#9A4D8E"      # violet (objects band accent)
+CYAN = "#8BCF8B"        # green_3 tint
 
+GREEN = "#1F7A45"  # green_dark
 BANDS = [
-    # fill, rail, accent, border, title, blurb, band_title, items
+    # fill, rail, accent, border — pale fills paired with scifig role accents
     {
-        "fill": "#FAF0F4", "rail": "#FCF1F4", "acc": MAROON, "bord": "#C98AA8",
+        "fill": "#F8EEEE", "rail": "#FBF4F4", "acc": MAROON, "bord": "#E9A6A1",
         "title": "Input &\nprovenance",
         "blurb": "WHO index, text,\nsynonyms, checksums",
         "band": "1 · Inputs & provenance",
@@ -43,7 +44,7 @@ BANDS = [
         ],
     },
     {
-        "fill": "#EEF4F5", "rail": "#F2F4FB", "acc": "#3C728C", "bord": "#9BB0C9",
+        "fill": "#EEF3F9", "rail": "#F2F6FB", "acc": MUTED, "bord": "#9BB0C9",
         "title": "Download\n& cache",
         "blurb": "runtime crawl to\nuser cache;\noffline load",
         "band": "2 · Download & cache",
@@ -55,7 +56,7 @@ BANDS = [
         ],
     },
     {
-        "fill": "#F3F7FB", "rail": "#EEF4FC", "acc": "#293753", "bord": "#9BB0C9",
+        "fill": "#E8F0F8", "rail": "#EEF4FC", "acc": TEAL_INK, "bord": "#9BB0C9",
         "title": "Resolve\ndrug names",
         "blurb": "staged match;\nindication + adm_r\n→ unique ATC",
         "band": "3 · Resolve drug names (name + usage → unique Level-5 ATC)",
@@ -63,7 +64,7 @@ BANDS = [
         "hierarchy": ["N", "N02", "N02B", "N02BE", "N02BE01"],
     },
     {
-        "fill": "#F5D7DF", "rail": "#FCF1F4", "acc": MAROON, "bord": MAROON,
+        "fill": "#F5D7DF", "rail": "#FBF4F4", "acc": MAROON, "bord": MAROON,
         "title": "Core R\nfunctions",
         "blurb": "search, resolve,\nhierarchy, DDD,\nmanifest",
         "band": "4 · Core R functions",
@@ -75,7 +76,7 @@ BANDS = [
         ],
     },
     {
-        "fill": "#FDF7ED", "rail": "#FDF7ED", "acc": ORANGE, "bord": "#D4B896",
+        "fill": "#F5EEF4", "rail": "#F8F2F7", "acc": ORANGE, "bord": "#C9A0C0",
         "title": "Objects &\nutilities",
         "blurb": "cached tibbles,\naudit fields,\nunit families",
         "band": "5 · Cached objects, hex sticker, audit utilities",
@@ -83,7 +84,7 @@ BANDS = [
         "right": ["status / reason", "usage_match", "route_fallback", "mass · IU · volume", "mmol · tablet"],
     },
     {
-        "fill": "#EEF5F0", "rail": "#EFF9F3", "acc": "#2F6B4F", "bord": "#8FBF9F",
+        "fill": "#EEF5F0", "rail": "#EFF9F3", "acc": GREEN, "bord": "#8FBF9F",
         "title": "DDD / DID\ncompute",
         "blurb": "route-aware DDD;\nDID; coverage",
         "band": "6 · DDD lookup, DID utilisation, units, coverage",
@@ -95,7 +96,7 @@ BANDS = [
         ],
     },
     {
-        "fill": "#F8F1F4", "rail": "#FCF1F4", "acc": MAROON, "bord": "#C4A090",
+        "fill": "#F8EEEE", "rail": "#FBF4F4", "acc": MAROON, "bord": "#E9A6A1",
         "title": "Outputs\n& audit",
         "blurb": "resolved table,\nutilisation,\nreplication",
         "band": "7 · Outputs & replication audit",
@@ -272,13 +273,13 @@ def main():
                                 PINK if ti == 0 else CYAN if ti == 1 else "#F5D7DF", MAROON, width=1, radius=10)
                         text_center(draw, (tx0 + 30, (gbox[1] + gbox[3]) / 2), lab, font(16, True), INK)
                 elif i == 0 and k == 3:
-                    draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, "#3C728C", PINK_DK])
+                    draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, MUTED, PINK_DK])
                 elif i == 1:
                     # flow chevron feel
-                    draw_bars(draw, gbox, [TEAL, "#3C728C", TEAL_INK, CYAN][:3])
+                    draw_bars(draw, gbox, [TEAL, MUTED, TEAL_INK, CYAN][:3])
                 elif i == 5:
                     if k == 0:
-                        draw_bars(draw, gbox, [TEAL, "#3C728C", ORANGE, MAROON, "#2F6B4F"])
+                        draw_bars(draw, gbox, [TEAL, MUTED, ORANGE, MAROON, GREEN])
                     elif k == 1:
                         # trend ribbon
                         pts = []
@@ -295,7 +296,7 @@ def main():
                             rounded(draw, [tx0, ty0, tx0 + 70, ty0 + 30], CYAN, TEAL_INK, 1, 8)
                             text_center(draw, (tx0 + 35, ty0 + 15), lab, font(16, True), INK)
                     else:
-                        draw_bars(draw, gbox, [MAROON, PINK_DK, TEAL, ORANGE, "#2F6B4F", "#3C728C"])
+                        draw_bars(draw, gbox, [MAROON, PINK_DK, TEAL, ORANGE, GREEN, MUTED])
                 multiline(draw, ((cx0 + cx1) / 2, inner_bot - 28), cb, f_card_b, MUTED)
 
             # horizontal arrows between download cards
@@ -328,7 +329,7 @@ def main():
             # hierarchy
             hy = py + 100
             hcols = b["hierarchy"]
-            hcolors = [MAROON, "#9B3A6E", TEAL, "#3C728C", ORANGE]
+            hcolors = [MAROON, PINK, TEAL, MUTED, ORANGE]
             hw = (bx1 - bx0 - 280) / len(hcols) - 10
             for k, (lab, col) in enumerate(zip(hcols, hcolors)):
                 hx0 = bx0 + 24 + k * (hw + 18)
@@ -394,7 +395,7 @@ def main():
                 if k == 0:
                     # horizontal coding bars
                     labs = ["H02AB02", "S01BA01", "D07AB19", "R01AD03"]
-                    cols = [MAROON, TEAL, ORANGE, "#3C728C"]
+                    cols = [MAROON, TEAL, ORANGE, MUTED]
                     for j, (lab, col) in enumerate(zip(labs, cols)):
                         yy = gbox[1] + j * ((gbox[3] - gbox[1]) / 4)
                         ww = (gbox[2] - gbox[0]) * (0.95 - j * 0.08)
@@ -408,7 +409,7 @@ def main():
                         pts.append((xx, yy))
                     draw.line(pts, fill=MAROON, width=5)
                 else:
-                    draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, "#2F6B4F"])
+                    draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, GREEN])
                 multiline(draw, ((cx0 + cx1) / 2, inner_bot - 22), cb, f_card_b, MUTED)
 
         # down arrow between rail cards
