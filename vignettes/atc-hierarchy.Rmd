@@ -279,12 +279,13 @@ atc_codes %>%
   ) %>%
   ggplot(aes(x = reorder(group_label, n), y = n, fill = n)) +
   geom_col(width = 0.7) +
-  geom_text(aes(label = n), hjust = -0.2, size = 3.5) +
+  geom_text(aes(label = scales::comma(n)), hjust = -0.15, size = 3.5) +
   scale_fill_gradientn(
     colours = c("#E7F6F2", "#91D1C2", "#00A087"),
     guide = "none"
   ) +
-  coord_flip() +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  coord_flip(clip = "off") +
   labs(
     title    = "Level 5 Drug Substances per Anatomical Group",
     subtitle = "WHO ATC/DDD Index",
@@ -298,38 +299,45 @@ atc_codes %>%
     axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
     plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
-    plot.background = element_rect(fill = "white", colour = NA)
+    plot.background = element_rect(fill = "white", colour = NA),
+    plot.margin = margin(8, 36, 8, 8)
   )
 ```
 
 ## Hierarchy Depth Within a Branch
 
 ```{r branch_depth, fig.width=8, fig.height=5}
-# Count codes at each level within Nervous System (N)
+# The cached codes table stores levels 2-5. Name each bar from its level
+# so the substance count is not drawn under the chemical label.
+level_names <- c(
+  "2" = "2\nTherapeutic",
+  "3" = "3\nPharmacological",
+  "4" = "4\nChemical",
+  "5" = "5\nSubstance"
+)
+level_fills <- c(
+  "2\nTherapeutic" = "#4DBBD5",
+  "3\nPharmacological" = "#E64B35",
+  "4\nChemical" = "#F39B7F",
+  "5\nSubstance" = "#3C5488"
+)
+
 atc_codes %>%
   filter(grepl("^N", atc_code)) %>%
   count(level) %>%
-  mutate(level_label = case_when(
-    level == 1 ~ "1: Anatomical",
-    level == 2 ~ "2: Therapeutic",
-    level == 3 ~ "3: Pharmacological",
-    level == 4 ~ "4: Chemical",
-    level == 5 ~ "5: Substance"
+  mutate(level_label = factor(
+    level_names[as.character(level)],
+    levels = level_names
   )) %>%
-  ggplot(aes(x = factor(level), y = n, fill = factor(level))) +
+  ggplot(aes(x = level_label, y = n, fill = level_label)) +
   geom_col(width = 0.6) +
-  geom_text(aes(label = n), vjust = -0.5, size = 4) +
-  scale_fill_manual(
-    values = c("#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"),
-    guide = "none"
-  ) +
-  scale_x_discrete(labels = c(
-    "1:\nAnatomical", "2:\nTherapeutic", "3:\nPharmacological",
-    "4:\nChemical", "5:\nSubstance"
-  )) +
+  geom_text(aes(label = scales::comma(n)), vjust = -0.45, size = 4) +
+  scale_fill_manual(values = level_fills, guide = "none") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
+  coord_cartesian(clip = "off") +
   labs(
     title    = "Codes by Level Within Nervous System (N)",
-    subtitle = "Exponential growth from group to individual substances",
+    subtitle = "From therapeutic subgroups to individual substances",
     x        = "ATC Level",
     y        = "Number of Codes"
   ) +
@@ -340,7 +348,8 @@ atc_codes %>%
     axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
     plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
-    plot.background = element_rect(fill = "white", colour = NA)
+    plot.background = element_rect(fill = "white", colour = NA),
+    plot.margin = margin(16, 12, 8, 8)
   )
 ```
 

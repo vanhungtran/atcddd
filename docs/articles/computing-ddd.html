@@ -157,6 +157,10 @@ Scroll to zoom · Drag to pan · ← → to navigate
 #lbx-thumbs img.active { opacity:1; border-color:#168aad; }
 .figure img, p > img, img[src]:not(#lbx-img):not(#lbx-thumbs img) { cursor:zoom-in !important; transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease,filter .28s ease; }
 .figure img:hover, p > img:hover, img[src]:not(#lbx-img):not(#lbx-thumbs img):hover { transform:scale(1.025) translateY(-4px); box-shadow:0 14px 40px rgba(11,82,91,.3); filter:brightness(1.04) saturate(1.06); }
+main img.r-plt { max-width: 100%; height: auto; }
+main .figure:has(img[src*="atcddd_overview"]),
+main p:has(> img[src*="atcddd_overview"]) { overflow-x: auto; max-width: 100%; }
+main img.r-plt[src*="atcddd_overview"] { width: 1200px; max-width: none; height: auto; }
 </style>
 <script>
 (function(){'use strict';

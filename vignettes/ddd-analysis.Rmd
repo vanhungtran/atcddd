@@ -123,48 +123,41 @@ and others — each with its own DDD value.
 
 ## By Anatomical Group
 
-```{r ddd_by_group, fig.width=10, fig.height=6}
-atc_ddd %>%
-  filter(!is.na(adm_r), adm_r != "NA", adm_r != "") %>%
-  mutate(anatomical_group = substr(atc_code, 1, 1)) %>%
-  group_by(anatomical_group) %>%
-  summarise(
-    total_entries  = n(),
-    with_ddd       = sum(!is.na(ddd) & ddd != "NA"),
-    without_ddd    = sum(is.na(ddd) | ddd == "NA"),
-    pct_with_ddd   = round(100 * with_ddd / total_entries, 1),
-    .groups = "drop"
-  ) %>%
+```{r ddd_by_group}
+# Share of Level-5 substances with a DDD. Rows that already have a route
+# always carry a DDD, so conditioning on adm_r hides the groups that differ.
+cov <- ddd_availability(atc_ddd) %>%
   arrange(pct_with_ddd)
+cov
 ```
 
 ## Visualising DDD Coverage
 
-```{r ddd_coverage_viz, fig.width=10, fig.height=6}
-atc_ddd %>%
-  filter(!is.na(adm_r), adm_r != "NA", adm_r != "") %>%
-  mutate(
-    anatomical_group = substr(atc_code, 1, 1),
-    has_ddd = !is.na(ddd) & ddd != "NA"
-  ) %>%
-  count(anatomical_group, has_ddd) %>%
-  group_by(anatomical_group) %>%
-  mutate(pct = round(100 * n / sum(n), 1)) %>%
-  ungroup() %>%
-  filter(has_ddd) %>%
-  ggplot(aes(x = reorder(anatomical_group, pct), y = pct, fill = pct)) +
-  geom_col(width = 0.7) +
-  geom_text(aes(label = paste0(pct, "%")), hjust = -0.2, size = 3.5) +
+```{r ddd_coverage_viz, fig.width=10, fig.height=7}
+cov %>%
+  mutate(label = paste0(anatomical_group, ": ", group_name)) %>%
+  ggplot(aes(
+    x = reorder(label, pct_with_ddd),
+    y = pct_with_ddd,
+    fill = pct_with_ddd
+  )) +
+  geom_col(width = 0.72) +
+  geom_text(
+    aes(label = paste0(pct_with_ddd, "%")),
+    hjust = -0.12,
+    size = 3.5
+  ) +
   scale_fill_gradientn(
     colours = c("#E7F6F2", "#91D1C2", "#00A087"),
     guide = "none"
   ) +
-  coord_flip(ylim = c(0, 100)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
+  coord_flip(clip = "off") +
   labs(
     title    = "DDD Coverage by Anatomical Group",
-    subtitle = "Percentage of substance-route entries with an assigned DDD",
-    x        = "ATC Anatomical Group",
-    y        = "% with DDD Value"
+    subtitle = "Share of Level-5 substances with an assigned DDD",
+    x        = NULL,
+    y        = "% of substances with a DDD"
   ) +
   theme_bw(base_size = 12) +
   theme(
@@ -173,16 +166,23 @@ atc_ddd %>%
     axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
     plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
-    plot.background = element_rect(fill = "white", colour = NA)
+    plot.background = element_rect(fill = "white", colour = NA),
+    plot.margin = margin(8, 32, 8, 8)
   )
 ```
 
 **Interpretation**:
 
-- **High coverage (>70%)**: Systemic drugs — antiinfectives (J), cardiovascular (C),
-  nervous system (N). These have well-defined daily doses.
-- **Low coverage (<30%)**: Topicals (D), sensory organs (S) — dosing is
-  patient-specific and depends on treated area or condition severity.
+Coverage is the share of Level-5 substances in each anatomical group that have
+at least one assigned DDD. The figure prints that percentage at the end of
+each bar.
+
+- Dermatologicals (D), sensory organs (S), and various (V) are low. Most
+  substances in those groups have no DDD, because the dose depends on the
+  treated area or the preparation.
+- Systemic hormonal preparations (H), antiinfectives (J), and the nervous
+  system (N) are the highest groups in a current WHO cache. A large share of
+  substances in those groups still has no assigned DDD.
 
 ---
 

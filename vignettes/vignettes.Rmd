@@ -300,10 +300,19 @@ atc_codes %>%
   ))) %>%
   ggplot(aes(x = level, y = n, fill = level)) +
   geom_col(width = 0.7) +
-  geom_text(aes(label = scales::comma(n)), vjust = -0.5, size = 3.5) +
+  geom_text(aes(label = scales::comma(n)), vjust = -0.45, size = 3.8) +
   scale_fill_manual(values = c(
-    "#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"
+    "Level 1\n(Anatomical)" = "#00A087",
+    "Level 2\n(Therapeutic)" = "#4DBBD5",
+    "Level 3\n(Pharmacological)" = "#E64B35",
+    "Level 4\n(Chemical)" = "#F39B7F",
+    "Level 5\n(Substance)" = "#3C5488"
   )) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.14)),
+    labels = scales::comma
+  ) +
+  coord_cartesian(clip = "off") +
   labs(
     title    = "Distribution of ATC Codes by Hierarchy Level",
     subtitle = paste("Cached WHO data snapshot:", nrow(atc_codes), "total codes"),
@@ -319,7 +328,8 @@ atc_codes %>%
     axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title      = element_text(face = "bold", hjust = 0.5),
     plot.subtitle   = element_text(hjust = 0.5, color = "grey40"),
-    plot.background = element_rect(fill = "white", colour = NA)
+    plot.background = element_rect(fill = "white", colour = NA),
+    plot.margin = margin(16, 14, 8, 8)
   )
 ```
 
