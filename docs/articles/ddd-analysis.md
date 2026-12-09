@@ -6,7 +6,7 @@ atcddd
 
 WHO ATC/DDD Drug Classification Toolkit · v0.2.0
 
-[WHO ATC/DDD Index](https://www.whocc.no/atc_ddd_index/)\
+[WHO ATC/DDD Index](https://atcddd.fhi.no/atc_ddd_index/)  
 Pharmacoepidemiology · Drug Utilisation Research
 
 ↑
@@ -49,7 +49,6 @@ This vignette covers:
 - Common pitfalls and how to avoid them
 
 ``` r
-
 library(atcddd)
 library(dplyr)
 library(ggplot2)
@@ -61,15 +60,23 @@ library(stringr)
 
 ## Loading the Data
 
+First, download the WHO ATC/DDD Index to your local cache (one-time
+setup), then load it into memory:
+
 ``` r
+library(atcddd)
 
-codes_path <- system.file("extdata", "WHO_ATC_codes_2026-07-14.csv",
-                          package = "atcddd")
-ddd_path   <- system.file("extdata", "WHO_ATC_DDD_2026-07-14.csv",
-                          package = "atcddd")
-
-atc_codes <- readr::read_csv(codes_path, show_col_types = FALSE)
-atc_ddd   <- readr::read_csv(ddd_path, show_col_types = FALSE)
+# Download data if not already cached
+tryCatch(
+  atc_load_db(),
+  error = function(e) {
+    message("Downloading WHO ATC/DDD Index (one-time setup)...")
+    atc_download()
+  }
+)
+db <- atc_load_db()
+atc_codes <- db$codes
+atc_ddd   <- db$ddd
 
 cat(sprintf("Loaded %d DDD entries across %d unique substances",
             nrow(atc_ddd),
@@ -97,7 +104,6 @@ The **same substance** can have **multiple DDD entries** — one for each
 route of administration:
 
 ``` r
-
 # Drugs with multiple administration routes
 atc_ddd %>%
   count(atc_code, sort = TRUE) %>%
@@ -130,7 +136,6 @@ Paracetamol appears with 4 routes — oral (O), parenteral (P), rectal
 ### By Anatomical Group
 
 ``` r
-
 atc_ddd %>%
   filter(!is.na(adm_r), adm_r != "NA", adm_r != "") %>%
   mutate(anatomical_group = substr(atc_code, 1, 1)) %>%
@@ -165,7 +170,6 @@ atc_ddd %>%
 ### Visualising DDD Coverage
 
 ``` r
-
 atc_ddd %>%
   filter(!is.na(adm_r), adm_r != "NA", adm_r != "") %>%
   mutate(
@@ -180,7 +184,10 @@ atc_ddd %>%
   ggplot(aes(x = reorder(anatomical_group, pct), y = pct, fill = pct)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = paste0(pct, "%")), hjust = -0.2, size = 3.5) +
-  scale_fill_viridis_c(option = "mako", direction = -1, guide = "none") +
+  scale_fill_gradientn(
+    colours = c("#E7F6F2", "#91D1C2", "#00A087"),
+    guide = "none"
+  ) +
   coord_flip(ylim = c(0, 100)) +
   labs(
     title    = "DDD Coverage by Anatomical Group",
@@ -188,10 +195,14 @@ atc_ddd %>%
     x        = "ATC Anatomical Group",
     y        = "% with DDD Value"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5, color = "grey40")
+    plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 
@@ -213,7 +224,6 @@ The WHO deliberately **withholds** DDDs for specific categories. This is
 not a data quality issue — it is by design.
 
 ``` r
-
 # Categorise the nature of missing DDDs
 atc_ddd %>%
   mutate(has_ddd = !is.na(ddd) & ddd != "NA") %>%
@@ -254,7 +264,6 @@ per patient.
 ### Worked Example
 
 ``` r
-
 # Example: prescription records for 3 patients
 prescriptions <- tibble(
   patient_id = c(1, 1, 2, 3, 3),
@@ -298,7 +307,6 @@ prescriptions %>%
 ### Aggregate by Patient
 
 ``` r
-
 prescriptions %>%
   left_join(
     atc_ddd %>%
@@ -342,7 +350,6 @@ The standard population-level metric in drug utilisation research:
 ```
 
 ``` r
-
 # Hypothetical: national paracetamol consumption over 1 year
 total_paracetamol_ddds <- 850000000  # 850 million DDDs
 population             <- 68000000    # 68 million inhabitants
@@ -363,7 +370,6 @@ every 1000 people in the population use one DDD of paracetamol.
 Different routes often have different DDDs for the same drug:
 
 ``` r
-
 atc_ddd %>%
   filter(!is.na(ddd), ddd != "NA", !is.na(adm_r), adm_r != "NA", adm_r != "") %>%
   mutate(
@@ -407,7 +413,6 @@ reflecting the systemic drugs for which DDDs are most useful.
 ### Average DDD by Therapeutic Class
 
 ``` r
-
 # Join DDD data with Level 4 classification
 atc_ddd %>%
   filter(!is.na(ddd), ddd != "NA", adm_r == "O") %>%
@@ -456,7 +461,6 @@ potent drugs like ACE inhibitors need milligrams.
 ## DDD Unit Distribution
 
 ``` r
-
 # What units do DDDs use?
 atc_ddd %>%
   filter(!is.na(ddd), ddd != "NA", !is.na(uom), uom != "NA", uom != "") %>%
@@ -492,7 +496,6 @@ The three most common DDD units are:
 #### 1. Ignoring Route of Administration
 
 ``` r
-
 # Paracetamol has different DDDs for different routes
 atc_ddd %>%
   filter(atc_code == "N02BE01", !is.na(ddd), ddd != "NA") %>%
@@ -513,7 +516,6 @@ paracetamol, your numbers will be wrong. Always match on `adm_r`.
 A DDD of 3 g paired with tablets of 500 mg requires unit conversion:
 
 ``` r
-
 ddd_g  <- 3
 ddd_mg <- ddd_g * 1000  # 3000 mg
 tablets_per_ddd <- ddd_mg / 500  # 6 tablets per DDD
@@ -537,7 +539,6 @@ dataset, DDD-based metrics may be misleading.
 For the latest DDD values, use the live API:
 
 ``` r
-
 # Get current DDD data for a drug from WHO
 aspirin_live <- get_atc_data("N02BA01")
 aspirin_live %>% select(atc_code, atc_name, ddd, uom, adm_r, note)
@@ -570,21 +571,18 @@ aspirin_live %>% select(atc_code, atc_name, ddd, uom, adm_r, note)
 ## Session Information
 
 ``` r
-
 sessionInfo()
-#> R version 4.5.0 (2025-04-11 ucrt)
+#> R version 4.6.1 (2026-06-24 ucrt)
 #> Platform: x86_64-w64-mingw32/x64
-#> Running under: Windows 11 x64 (build 26200)
+#> Running under: Windows 11 x64 (build 26300)
 #> 
 #> Matrix products: default
 #>   LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] LC_COLLATE=English_United States.utf8 
-#> [2] LC_CTYPE=English_United States.utf8   
-#> [3] LC_MONETARY=English_United States.utf8
-#> [4] LC_NUMERIC=C                          
-#> [5] LC_TIME=English_United States.utf8    
+#> [1] LC_COLLATE=English_Switzerland.utf8  LC_CTYPE=English_Switzerland.utf8   
+#> [3] LC_MONETARY=English_Switzerland.utf8 LC_NUMERIC=C                        
+#> [5] LC_TIME=English_Switzerland.utf8    
 #> 
 #> time zone: Europe/Zurich
 #> tzcode source: internal
@@ -596,19 +594,18 @@ sessionInfo()
 #> [1] stringr_1.6.0 tidyr_1.3.2   ggplot2_4.0.3 dplyr_1.2.1   atcddd_0.2.0 
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] utf8_1.2.6         sass_0.4.10        generics_0.1.4     stringi_1.8.7     
-#>  [5] hms_1.1.4          digest_0.6.39      magrittr_2.0.5     evaluate_1.0.5    
-#>  [9] grid_4.5.0         RColorBrewer_1.1-3 fastmap_1.2.0      jsonlite_2.0.0    
-#> [13] purrr_1.2.2        viridisLite_0.4.3  scales_1.4.0       textshaping_1.0.5 
-#> [17] jquerylib_0.1.4    cli_3.6.5          crayon_1.5.3       rlang_1.2.0       
-#> [21] bit64_4.8.0        withr_3.0.2        cachem_1.1.0       yaml_2.3.12       
-#> [25] otel_0.2.0         parallel_4.5.0     tools_4.5.0        tzdb_0.5.0        
+#>  [1] utf8_1.2.6         rappdirs_0.3.4     sass_0.4.10        generics_0.1.4    
+#>  [5] stringi_1.8.9      hms_1.1.4          digest_0.6.39      magrittr_2.0.5    
+#>  [9] evaluate_1.0.5     grid_4.6.1         RColorBrewer_1.1-3 fastmap_1.2.0     
+#> [13] jsonlite_2.0.0     purrr_1.2.2        scales_1.4.0       textshaping_1.0.5 
+#> [17] jquerylib_0.1.4    cli_3.6.6          crayon_1.5.3       rlang_1.3.0       
+#> [21] bit64_4.8.4        withr_3.0.3        cachem_1.1.0       yaml_2.3.12       
+#> [25] otel_0.2.0         parallel_4.6.1     tools_4.6.1        tzdb_0.5.0        
 #> [29] memoise_2.0.1      vctrs_0.7.3        R6_2.6.1           lifecycle_1.0.5   
 #> [33] fs_2.1.0           htmlwidgets_1.6.4  bit_4.6.0          vroom_1.7.1       
-#> [37] ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3         pkgdown_2.2.0     
-#> [41] pillar_1.11.1      bslib_0.10.0       gtable_0.3.6       glue_1.8.1        
-#> [45] systemfonts_1.3.2  xfun_0.57          tibble_3.3.1       tidyselect_1.2.1  
-#> [49] knitr_1.51         dichromat_2.0-0.1  farver_2.1.2       htmltools_0.5.9   
-#> [53] labeling_0.4.3     rmarkdown_2.31     readr_2.2.0        compiler_4.5.0    
-#> [57] S7_0.2.2
+#> [37] ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3         pkgdown_2.2.1     
+#> [41] pillar_1.11.1      bslib_0.12.0       gtable_0.3.6       glue_1.8.1        
+#> [45] systemfonts_1.3.2  xfun_0.60          tibble_3.3.1       tidyselect_1.2.1  
+#> [49] knitr_1.51         farver_2.1.2       htmltools_0.5.9    labeling_0.4.3    
+#> [53] rmarkdown_2.31     readr_2.2.0        compiler_4.6.1     S7_0.2.2
 ```

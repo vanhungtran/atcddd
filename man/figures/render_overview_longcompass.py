@@ -19,8 +19,9 @@ LOGO = Path(r"C:\Users\lucas\OneDrive\Statistics\atcddd\man\figures\logo.png")
 # scifig role hexes + pale band fills (longcompass geometry kept)
 BG = "#FFFFFF"
 MAROON = "#B64342"      # red_strong (contrast / core band)
-INK = "#333333"         # axis ink
-MUTED = "#3775BA"       # blue_secondary
+INK = "#333333"         # primary body ink (high contrast on white)
+MUTED = "#3775BA"       # blue_secondary (accents / subtitle only)
+BODY = "#2A2A2A"        # card body / legend text
 TEAL = "#42949E"        # teal
 TEAL_INK = "#0F4D92"    # blue_main
 PINK = "#E9A6A1"        # red_2 tint
@@ -109,8 +110,9 @@ BANDS = [
 ]
 
 # Vertical layout: PIL y=0 is TOP — band 1 must be near the top (longcompass)
-YS = [0.108, 0.245, 0.400, 0.555, 0.680, 0.800, 0.915]
-HS = [0.118, 0.110, 0.155, 0.112, 0.112, 0.108, 0.100]
+# Taller bands 3–4 / slightly taller card bands for larger body type without overlap.
+YS = [0.108, 0.242, 0.400, 0.568, 0.698, 0.812, 0.922]
+HS = [0.126, 0.118, 0.178, 0.140, 0.118, 0.116, 0.108]
 RAIL_X0, RAIL_X1 = 0.022, 0.200
 BAND_X0, BAND_X1 = 0.218, 0.978
 
@@ -188,23 +190,28 @@ def draw_lines(draw, box, color):
 def main():
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
-    f_title = font(64, bold=True)
-    f_sub = font(28)
-    f_band = font(30, bold=True)
-    f_rail_t = font(28, bold=True)
-    f_rail_b = font(20)
-    f_card_t = font(26, bold=True)
-    f_card_b = font(20)
-    f_chip = font(22, bold=True)
-    f_mono = font(20, bold=True)
-    f_foot = font(22)
+    # Type scale for README / pkgdown (canvas is 3150px wide — sizes look small when scaled)
+    f_title = font(86, bold=True)
+    f_sub = font(40)
+    f_band = font(48, bold=True)
+    f_rail_t = font(40, bold=True)
+    f_rail_b = font(36)
+    f_card_t = font(42, bold=True)
+    f_card_b = font(40)
+    f_chip = font(42, bold=True)
+    f_mono = font(36, bold=True)
+    f_tag = font(32, bold=True)
+    f_foot = font(36)
+    f_num = font(40, bold=True)
+    f_fn = font(40, bold=True)
+    f_fn_sm = font(36, bold=True)
 
     # Title
-    text_center(draw, (W // 2, int(0.028 * H)), "Architectural overview of the atcddd R package", f_title, MAROON)
+    text_center(draw, (W // 2, int(0.024 * H)), "Architectural overview of the atcddd R package", f_title, MAROON)
     multiline(
         draw, (W // 2, int(0.048 * H)),
         "WHO ATC/DDD retrieval · name resolution with usage disambiguation · hierarchy · DDD/DID utilisation",
-        f_sub, MUTED,
+        f_sub, MUTED, spacing=8,
     )
 
     for i, (b, yf, hf) in enumerate(zip(BANDS, YS, HS)):
@@ -213,22 +220,22 @@ def main():
         rx1, ry1 = px(RAIL_X1, yf + hf / 2)
         rounded(draw, [rx0, ry0, rx1, ry1], b["rail"], b["bord"], width=3, radius=32)
         # number circle top-left; title beside it (longcompass rail anatomy)
-        circ_x = rx0 + 40
-        circ_y = ry0 + 44
-        draw.ellipse([circ_x - 26, circ_y - 26, circ_x + 26, circ_y + 26], fill=b["acc"])
-        text_center(draw, (circ_x, circ_y), str(i + 1), font(28, bold=True), "#FFFFFF")
+        circ_x = rx0 + 48
+        circ_y = ry0 + 52
+        draw.ellipse([circ_x - 34, circ_y - 34, circ_x + 34, circ_y + 34], fill=b["acc"])
+        text_center(draw, (circ_x, circ_y), str(i + 1), f_num, "#FFFFFF")
         title_lines = b["title"].split("\n")
-        ty = circ_y - (14 if len(title_lines) > 1 else 0)
+        ty = circ_y - (22 if len(title_lines) > 1 else 0)
         for j, line in enumerate(title_lines):
-            text_left(draw, (circ_x + 38, ty + j * 28), line, f_rail_t, b["acc"])
+            text_left(draw, (circ_x + 46, ty + j * 40), line, f_rail_t, b["acc"])
         # blurb fills remaining rail body
         multiline(
             draw,
-            ((rx0 + rx1) // 2, int(ry0 + 0.58 * (ry1 - ry0))),
+            ((rx0 + rx1) // 2, int(ry0 + 0.64 * (ry1 - ry0))),
             b["blurb"],
             f_rail_b,
-            MUTED,
-            spacing=4,
+            BODY,
+            spacing=8,
         )
 
         # Content band
@@ -237,180 +244,219 @@ def main():
         lty_w = 5 if i == 3 else 3
         # dashed for resolve + outputs
         if i in (2, 6):
-            # approximate dashed border via thicker light fill + outline
             rounded(draw, [bx0, by0, bx1, by1], b["fill"], b["bord"], width=4, radius=36)
         else:
             rounded(draw, [bx0, by0, bx1, by1], b["fill"], b["bord"], width=lty_w, radius=36)
 
-        # in-band title (compact)
-        text_left(draw, (bx0 + 24, by0 + 26), b["band"], f_band, b["acc"])
+        # in-band title — leave clear gap above card content
+        text_left(draw, (bx0 + 28, by0 + 40), b["band"], f_band, b["acc"])
 
-        inner_top = by0 + 52
-        inner_bot = by1 - 16
+        inner_top = by0 + 90
+        inner_bot = by1 - 24
         inner_h = inner_bot - inner_top
+        caption_reserve = 112  # px under glyph for 1–2 line legends
 
         if i in (0, 1, 5):
             cards = b["cards"]
             n = len(cards)
-            gap = 18
-            cw = (bx1 - bx0 - 48 - gap * (n - 1)) / n
+            gap = 24
+            cw = (bx1 - bx0 - 56 - gap * (n - 1)) / n
             for k, (ct, cb) in enumerate(cards):
-                cx0 = bx0 + 24 + k * (cw + gap)
+                cx0 = bx0 + 28 + k * (cw + gap)
                 cx1 = cx0 + cw
                 rounded(draw, [cx0, inner_top, cx1, inner_bot], "#FFFFFF", b["bord"], width=2, radius=22)
-                text_center(draw, ((cx0 + cx1) / 2, inner_top + 28), ct, f_card_t, b["acc"])
-                # glyph area
-                gbox = [cx0 + 20, inner_top + 55, cx1 - 20, inner_bot - 55]
+                text_center(draw, ((cx0 + cx1) / 2, inner_top + 44), ct, f_card_t, b["acc"])
+                # glyph area — keep clear of title and caption
+                gbox = [cx0 + 22, inner_top + 88, cx1 - 22, inner_bot - caption_reserve]
                 if i == 0 and k == 0:
                     draw_matrix(draw, gbox, MAROON)
                 elif i == 0 and k == 1:
                     draw_lines(draw, gbox, PINK_DK)
                 elif i == 0 and k == 2:
-                    # tags
+                    tag_w, tag_h, tag_gap = 100, 46, 12
+                    total = 3 * tag_w + 2 * tag_gap
+                    tx_start = (cx0 + cx1) / 2 - total / 2
+                    mid_y = (gbox[1] + gbox[3]) / 2
                     for ti, lab in enumerate(["brand", "INN", "alias"]):
-                        tx0 = cx0 + 30 + ti * 70
-                        rounded(draw, [tx0, (gbox[1] + gbox[3]) / 2 - 16, tx0 + 60, (gbox[1] + gbox[3]) / 2 + 16],
-                                PINK if ti == 0 else CYAN if ti == 1 else "#F5D7DF", MAROON, width=1, radius=10)
-                        text_center(draw, (tx0 + 30, (gbox[1] + gbox[3]) / 2), lab, font(16, True), INK)
+                        tx0 = tx_start + ti * (tag_w + tag_gap)
+                        rounded(
+                            draw,
+                            [tx0, mid_y - tag_h / 2, tx0 + tag_w, mid_y + tag_h / 2],
+                            PINK if ti == 0 else CYAN if ti == 1 else "#F5D7DF",
+                            MAROON, width=2, radius=12,
+                        )
+                        text_center(draw, (tx0 + tag_w / 2, mid_y), lab, f_tag, INK)
                 elif i == 0 and k == 3:
                     draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, MUTED, PINK_DK])
                 elif i == 1:
-                    # flow chevron feel
                     draw_bars(draw, gbox, [TEAL, MUTED, TEAL_INK, CYAN][:3])
                 elif i == 5:
                     if k == 0:
                         draw_bars(draw, gbox, [TEAL, MUTED, ORANGE, MAROON, GREEN])
                     elif k == 1:
-                        # trend ribbon
                         pts = []
                         steps = 20
                         for s in range(steps + 1):
                             xx = gbox[0] + s / steps * (gbox[2] - gbox[0])
                             yy = gbox[3] - (0.25 + 0.55 * s / steps + 0.05 * math.sin(s)) * (gbox[3] - gbox[1])
                             pts.append((xx, yy))
-                        draw.line(pts, fill=TEAL, width=5)
+                        draw.line(pts, fill=TEAL, width=6)
                     elif k == 2:
+                        cell_w, cell_h, cg = 108, 50, 14
+                        grid_w = 2 * cell_w + cg
+                        grid_h = 2 * cell_h + cg
+                        gx0 = (cx0 + cx1) / 2 - grid_w / 2
+                        gy0 = (gbox[1] + gbox[3]) / 2 - grid_h / 2
                         for ti, lab in enumerate(["mg", "IU", "mL", "mmol"]):
-                            tx0 = gbox[0] + 10 + (ti % 2) * 80
-                            ty0 = gbox[1] + 10 + (ti // 2) * 40
-                            rounded(draw, [tx0, ty0, tx0 + 70, ty0 + 30], CYAN, TEAL_INK, 1, 8)
-                            text_center(draw, (tx0 + 35, ty0 + 15), lab, font(16, True), INK)
+                            tx0 = gx0 + (ti % 2) * (cell_w + cg)
+                            ty0 = gy0 + (ti // 2) * (cell_h + cg)
+                            rounded(draw, [tx0, ty0, tx0 + cell_w, ty0 + cell_h], CYAN, TEAL_INK, 2, 10)
+                            text_center(draw, (tx0 + cell_w / 2, ty0 + cell_h / 2), lab, f_tag, INK)
                     else:
                         draw_bars(draw, gbox, [MAROON, PINK_DK, TEAL, ORANGE, GREEN, MUTED])
-                multiline(draw, ((cx0 + cx1) / 2, inner_bot - 28), cb, f_card_b, MUTED)
+                # caption under glyph — dark body ink, clear of bars
+                multiline(
+                    draw, ((cx0 + cx1) / 2, inner_bot - 52), cb, f_card_b, BODY, spacing=8,
+                )
 
-            # horizontal arrows between download cards
+            # horizontal arrows between download cards (mid glyph band, not text)
             if i == 1:
                 for k in range(n - 1):
-                    cx0 = bx0 + 24 + k * (cw + gap)
+                    cx0 = bx0 + 28 + k * (cw + gap)
                     cx1 = cx0 + cw
-                    nx0 = bx0 + 24 + (k + 1) * (cw + gap)
-                    arrow_right(draw, cx1 + 2, nx0 - 2, (inner_top + inner_bot) / 2, b["acc"])
+                    nx0 = bx0 + 28 + (k + 1) * (cw + gap)
+                    arrow_right(
+                        draw, cx1 + 2, nx0 - 2,
+                        (inner_top + 88 + inner_bot - caption_reserve) / 2, b["acc"],
+                    )
 
         elif i == 2:
-            # pipeline chips
+            # Left: pipeline + hierarchy. Right: usage callout (no overlap).
+            callout_w = 400
+            left_right = bx1 - 28 - callout_w - 28
             stages = b["pipeline"]
-            gap = 14
-            total_w = bx1 - bx0 - 280
+            gap = 12
+            total_w = left_right - bx0 - 28
             cw = (total_w - gap * (len(stages) - 1)) / len(stages)
-            py = inner_top + 20
+            py = inner_top + 24
+            chip_h = 80
             for k, st in enumerate(stages):
-                sx0 = bx0 + 24 + k * (cw + gap)
-                rounded(draw, [sx0, py, sx0 + cw, py + 48], "#FFFFFF", b["bord"], 2, 14)
-                text_center(draw, (sx0 + cw / 2, py + 24), st, f_chip, MAROON)
+                sx0 = bx0 + 28 + k * (cw + gap)
+                rounded(draw, [sx0, py, sx0 + cw, py + chip_h], "#FFFFFF", b["bord"], 2, 16)
+                text_center(draw, (sx0 + cw / 2, py + chip_h / 2), st, f_chip, MAROON)
                 if k < len(stages) - 1:
-                    arrow_right(draw, sx0 + cw + 2, sx0 + cw + gap - 2, py + 24, MAROON)
-            # usage callout
-            ux0, uy0 = bx1 - 250, py - 4
-            rounded(draw, [ux0, uy0, bx1 - 24, py + 90], "#FFF8FB", MAROON, 3, 16)
-            text_center(draw, ((ux0 + bx1 - 24) / 2, uy0 + 28), "Usage filter", f_card_t, MAROON)
-            text_center(draw, ((ux0 + bx1 - 24) / 2, uy0 + 58), "indication + adm_r", f_card_b, INK)
-            text_center(draw, ((ux0 + bx1 - 24) / 2, uy0 + 78), "→ unique ATC", f_card_b, MUTED)
-            # hierarchy
-            hy = py + 100
+                    arrow_right(draw, sx0 + cw + 2, sx0 + cw + gap - 2, py + chip_h / 2, MAROON)
+            # usage callout — dedicated right column
+            ux0, uy0 = bx1 - 28 - callout_w, inner_top + 8
+            uy1 = inner_bot - 8
+            mid_x = (ux0 + bx1 - 28) / 2
+            rounded(draw, [ux0, uy0, bx1 - 28, uy1], "#FFF8FB", MAROON, 3, 18)
+            text_center(draw, (mid_x, uy0 + 70), "Usage filter", f_card_t, MAROON)
+            multiline(
+                draw, (mid_x, (uy0 + uy1) / 2 + 28),
+                "indication +\nadm_r\n→ unique ATC",
+                f_card_b, BODY, spacing=16,
+            )
+            # hierarchy under pipeline only — pull down to reduce empty band
+            hy = py + chip_h + 56
             hcols = b["hierarchy"]
-            hcolors = [MAROON, PINK, TEAL, MUTED, ORANGE]
-            hw = (bx1 - bx0 - 280) / len(hcols) - 10
+            hcolors = [MAROON, TEAL_INK, TEAL, MUTED, ORANGE]
+            hw = (total_w - 16 * (len(hcols) - 1)) / len(hcols)
+            hh = 76
             for k, (lab, col) in enumerate(zip(hcols, hcolors)):
-                hx0 = bx0 + 24 + k * (hw + 18)
-                rounded(draw, [hx0, hy, hx0 + hw, hy + 52], col, col, 1, 12)
-                text_center(draw, (hx0 + hw / 2, hy + 26), lab, f_mono, "#FFFFFF")
+                hx0 = bx0 + 28 + k * (hw + 16)
+                rounded(draw, [hx0, hy, hx0 + hw, hy + hh], col, col, 1, 14)
+                text_center(draw, (hx0 + hw / 2, hy + hh / 2), lab, f_mono, "#FFFFFF")
                 if k < len(hcols) - 1:
-                    arrow_right(draw, hx0 + hw + 2, hx0 + hw + 16, hy + 26, MUTED)
-            text_left(draw, (bx0 + 24, hy + 78), "ATC L1–L5  ·  match_type · status/reason · name + usage → one code", f_card_b, MUTED)
+                    arrow_right(draw, hx0 + hw + 2, hx0 + hw + 14, hy + hh / 2, BODY)
+            text_left(
+                draw, (bx0 + 28, hy + hh + 56),
+                "ATC L1–L5  ·  match_type · status/reason  ·  name + usage → one code",
+                f_card_b, BODY,
+            )
 
         elif i == 3:
             fns = b["fns"]
-            # 2 rows x 7
-            rows = [fns[:7], fns[7:]]
-            gap_x, gap_y = 12, 14
+            # 3 rows × 5 (last row shorter) — larger chips, vertically centered
+            rows = [fns[0:5], fns[5:10], fns[10:14]]
+            gap_x, gap_y = 12, 16
+            chip_h = 96
+            footer_h = 48
+            block_h = 3 * chip_h + 2 * gap_y
+            avail = (inner_bot - footer_h) - inner_top
+            start_y = inner_top + max(6, (avail - block_h) / 2)
             for r, row in enumerate(rows):
-                cw = (bx1 - bx0 - 48 - gap_x * (len(row) - 1)) / len(row)
+                cw = (bx1 - bx0 - 56 - gap_x * (len(row) - 1)) / len(row)
                 for k, lab in enumerate(row):
-                    fx0 = bx0 + 24 + k * (cw + gap_x)
-                    fy0 = inner_top + 10 + r * (52 + gap_y)
-                    rounded(draw, [fx0, fy0, fx0 + cw, fy0 + 52], PINK, MAROON, 2, 14)
-                    # shrink font for long labels
-                    ff = font(17, True) if len(lab) > 18 else f_mono
-                    text_center(draw, (fx0 + cw / 2, fy0 + 26), lab, ff, MAROON)
+                    fx0 = bx0 + 28 + k * (cw + gap_x)
+                    fy0 = start_y + r * (chip_h + gap_y)
+                    rounded(draw, [fx0, fy0, fx0 + cw, fy0 + chip_h], "#FCE8E8", MAROON, 2, 16)
+                    ff = f_fn_sm if len(lab) > 20 else f_fn
+                    text_center(draw, (fx0 + cw / 2, fy0 + chip_h / 2), lab, ff, MAROON)
             text_center(
-                draw, ((bx0 + bx1) / 2, inner_bot - 8),
-                "+ atc_add_synonym()   preprocess_drug_name()   atc_resolve_view()",
-                f_card_b, MUTED,
+                draw, ((bx0 + bx1) / 2, inner_bot - 20),
+                "+ atc_add_synonym()    preprocess_drug_name()    atc_resolve_view()",
+                f_card_b, BODY,
             )
 
         elif i == 4:
             # left list
-            lx0, lx1 = bx0 + 24, bx0 + 380
+            lx0, lx1 = bx0 + 28, bx0 + 480
             rounded(draw, [lx0, inner_top, lx1, inner_bot], "#FFFFFF", b["bord"], 2, 22)
-            text_center(draw, ((lx0 + lx1) / 2, inner_top + 28), "Cached objects", f_card_t, b["acc"])
+            text_center(draw, ((lx0 + lx1) / 2, inner_top + 42), "Cached objects", f_card_t, b["acc"])
             for j, lab in enumerate(b["left"]):
-                text_left(draw, (lx0 + 28, inner_top + 70 + j * 32), "•  " + lab, f_card_b, INK)
+                text_left(draw, (lx0 + 36, inner_top + 100 + j * 48), "•  " + lab, f_card_b, BODY)
             # logo
             if LOGO.exists():
                 logo = Image.open(LOGO).convert("RGBA")
-                target = 260
+                target = 250
                 logo.thumbnail((target, target), Image.Resampling.LANCZOS)
                 lx = int((bx0 + bx1) / 2 - logo.size[0] / 2)
                 ly = int((inner_top + inner_bot) / 2 - logo.size[1] / 2)
                 img.paste(logo, (lx, ly), logo)
             # right list
-            rx0, rx1 = bx1 - 380, bx1 - 24
+            rx0, rx1 = bx1 - 480, bx1 - 28
             rounded(draw, [rx0, inner_top, rx1, inner_bot], "#FFFFFF", b["bord"], 2, 22)
-            text_center(draw, ((rx0 + rx1) / 2, inner_top + 28), "Audit utilities", f_card_t, b["acc"])
+            text_center(draw, ((rx0 + rx1) / 2, inner_top + 42), "Audit utilities", f_card_t, b["acc"])
             for j, lab in enumerate(b["right"]):
-                text_left(draw, (rx0 + 28, inner_top + 70 + j * 32), "•  " + lab, f_card_b, INK)
+                text_left(draw, (rx0 + 36, inner_top + 100 + j * 48), "•  " + lab, f_card_b, BODY)
 
         elif i == 6:
             cards = b["cards"]
             n = len(cards)
-            gap = 22
-            cw = (bx1 - bx0 - 48 - gap * (n - 1)) / n
+            gap = 26
+            cw = (bx1 - bx0 - 56 - gap * (n - 1)) / n
             for k, (ct, cb) in enumerate(cards):
-                cx0 = bx0 + 24 + k * (cw + gap)
+                cx0 = bx0 + 28 + k * (cw + gap)
                 cx1 = cx0 + cw
                 rounded(draw, [cx0, inner_top, cx1, inner_bot], "#FFFFFF", b["bord"], 2, 22)
-                text_center(draw, ((cx0 + cx1) / 2, inner_top + 28), ct, f_card_t, b["acc"])
-                gbox = [cx0 + 24, inner_top + 55, cx1 - 24, inner_bot - 50]
+                text_center(draw, ((cx0 + cx1) / 2, inner_top + 44), ct, f_card_t, b["acc"])
+                gbox = [cx0 + 28, inner_top + 88, cx1 - 28, inner_bot - caption_reserve]
                 if k == 0:
-                    # horizontal coding bars
                     labs = ["H02AB02", "S01BA01", "D07AB19", "R01AD03"]
                     cols = [MAROON, TEAL, ORANGE, MUTED]
+                    row_h = (gbox[3] - gbox[1]) / 4
                     for j, (lab, col) in enumerate(zip(labs, cols)):
-                        yy = gbox[1] + j * ((gbox[3] - gbox[1]) / 4)
+                        yy = gbox[1] + j * row_h
                         ww = (gbox[2] - gbox[0]) * (0.95 - j * 0.08)
-                        rounded(draw, [gbox[0], yy + 4, gbox[0] + ww, yy + (gbox[3] - gbox[1]) / 4 - 4], col, col, 1, 8)
-                        text_left(draw, (gbox[0] + 10, yy + (gbox[3] - gbox[1]) / 8), lab, font(16, True), "#FFFFFF")
+                        rounded(
+                            draw,
+                            [gbox[0], yy + 4, gbox[0] + ww, yy + row_h - 4],
+                            col, col, 1, 10,
+                        )
+                        text_left(draw, (gbox[0] + 14, yy + row_h / 2), lab, f_tag, "#FFFFFF")
                 elif k == 1:
                     pts = []
                     for s in range(24):
                         xx = gbox[0] + s / 23 * (gbox[2] - gbox[0])
                         yy = gbox[3] - (0.3 + 0.5 * s / 23 + 0.08 * math.sin(s / 2)) * (gbox[3] - gbox[1])
                         pts.append((xx, yy))
-                    draw.line(pts, fill=MAROON, width=5)
+                    draw.line(pts, fill=MAROON, width=6)
                 else:
                     draw_bars(draw, gbox, [MAROON, TEAL, ORANGE, GREEN])
-                multiline(draw, ((cx0 + cx1) / 2, inner_bot - 22), cb, f_card_b, MUTED)
+                multiline(
+                    draw, ((cx0 + cx1) / 2, inner_bot - 52), cb, f_card_b, BODY, spacing=8,
+                )
 
         # down arrow between rail cards
         if i < len(BANDS) - 1:
@@ -425,7 +471,7 @@ def main():
     text_center(
         draw, (W // 2, int(0.985 * H)),
         "Package code MIT; WHO ATC/DDD retrieved at runtime under WHOCC terms (not redistributed).",
-        f_foot, MUTED,
+        f_foot, BODY,
     )
 
     OUT_MAN.parent.mkdir(parents=True, exist_ok=True)

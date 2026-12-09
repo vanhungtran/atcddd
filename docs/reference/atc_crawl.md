@@ -44,7 +44,8 @@ atc_crawl(
 
 ## Value
 
-A list with `codes` and `ddd` tibbles.
+A list with `codes` and `ddd` tibbles, plus `failed` (codes that raised
+an error while fetching, with the error message).
 
 ## See also
 

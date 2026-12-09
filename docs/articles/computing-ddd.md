@@ -6,7 +6,7 @@ atcddd
 
 WHO ATC/DDD Drug Classification Toolkit · v0.2.0
 
-[WHO ATC/DDD Index](https://www.whocc.no/atc_ddd_index/)\
+[WHO ATC/DDD Index](https://atcddd.fhi.no/atc_ddd_index/)  
 Pharmacoepidemiology · Drug Utilisation Research
 
 ↑
@@ -57,7 +57,6 @@ This vignette walks you through the practical workflow:
 5.  Building a complete analysis pipeline
 
 ``` r
-
 library(atcddd)
 library(dplyr)
 ```
@@ -66,26 +65,32 @@ library(dplyr)
 
 ## Setup and Data Loading
 
-The package bundles a WHO ATC/DDD snapshot that works completely
-offline. We load it to inspect the reference data before computing.
+Download the WHO ATC/DDD Index to your local cache (one-time setup),
+then load it into memory. Subsequent sessions load from cache without
+internet:
 
 ``` r
+library(atcddd)
 
-codes_path <- system.file("extdata", "WHO_ATC_codes_2026-07-14.csv",
-                          package = "atcddd")
-ddd_path   <- system.file("extdata", "WHO_ATC_DDD_2026-07-14.csv",
-                          package = "atcddd")
+# Download data if not already cached
+tryCatch(
+  atc_load_db(),
+  error = function(e) {
+    message("Downloading WHO ATC/DDD Index (one-time setup)...")
+    atc_download()
+  }
+)
+db <- atc_load_db()
+atc_codes <- db$codes
+atc_ddd   <- db$ddd
 
-atc_codes <- readr::read_csv(codes_path, show_col_types = FALSE)
-atc_ddd   <- readr::read_csv(ddd_path, show_col_types = FALSE)
-
-cat(sprintf("Bundled data: %d ATC codes, %d DDD entries",
+cat(sprintf("Cached data: %d ATC codes, %d DDD entries",
             nrow(atc_codes), nrow(atc_ddd)))
-#> Bundled data: 6982 ATC codes, 6218 DDD entries
+#> Cached data: 6982 ATC codes, 6218 DDD entries
 ```
 
-> ⚠️ All code in this vignette evaluates offline — no internet
-> connection is required.
+> Once downloaded, data persist in your local cache. All subsequent
+> analysis works offline.
 
 ------------------------------------------------------------------------
 
@@ -97,7 +102,6 @@ A patient receives **acetylsalicylic acid (aspirin)** as 500 mg tablets,
 100 tablets dispensed.
 
 ``` r
-
 aspirin_rx <- data.frame(
   atc_code      = "N02BA01",
   quantity      = 100,
@@ -107,11 +111,11 @@ aspirin_rx <- data.frame(
 )
 
 compute_ddd(aspirin_rx)
-#> # A tibble: 1 × 9
+#> # A tibble: 1 × 11
 #>   atc_code quantity strength strength_unit adm_r ddd_value ddd_unit total_amount
 #>   <chr>       <dbl>    <dbl> <chr>         <chr>     <dbl> <chr>           <dbl>
 #> 1 N02BA01       100      500 mg            O             3 g               50000
-#> # ℹ 1 more variable: ddd_ratio <dbl>
+#> # ℹ 3 more variables: ddd_ratio <dbl>, status <chr>, reason <chr>
 ```
 
 The output adds four columns to your data:
@@ -138,7 +142,6 @@ Real-world data has multiple patients and multiple drugs. Let’s create a
 realistic scenario with 5 prescription records for 3 patients.
 
 ``` r
-
 prescriptions <- data.frame(
   patient_id    = c(1, 1, 2, 2, 3),
   atc_code      = c("N02BA01", "C10AA05", "N02BA01", "A10BA02", "C07AB03"),
@@ -151,7 +154,7 @@ prescriptions <- data.frame(
 
 ddd_result <- compute_ddd(prescriptions)
 ddd_result
-#> # A tibble: 5 × 11
+#> # A tibble: 5 × 13
 #>   patient_id atc_code drug_name  quantity strength strength_unit adm_r ddd_value
 #>        <dbl> <chr>    <chr>         <dbl>    <dbl> <chr>         <chr>     <dbl>
 #> 1          1 N02BA01  aspirin         100      500 mg            O             3
@@ -159,7 +162,8 @@ ddd_result
 #> 3          2 N02BA01  aspirin          60      500 mg            O             3
 #> 4          2 A10BA02  metformin        90      500 mg            O             2
 #> 5          3 C07AB03  atenolol         28       50 mg            O            75
-#> # ℹ 3 more variables: ddd_unit <chr>, total_amount <dbl>, ddd_ratio <dbl>
+#> # ℹ 5 more variables: ddd_unit <chr>, total_amount <dbl>, ddd_ratio <dbl>,
+#> #   status <chr>, reason <chr>
 ```
 
 Each row now shows the DDD ratio alongside the original prescription
@@ -182,7 +186,6 @@ data.
 Group by `patient_id` to see total drug utilisation per patient:
 
 ``` r
-
 ddd_result %>%
   group_by(patient_id) %>%
   summarise(
@@ -211,7 +214,6 @@ receive one DDD?*
 ```
 
 ``` r
-
 compute_did(ddd_result, population = 500, days = 30)
 #> # A tibble: 1 × 4
 #>   total_ddd   did population  days
@@ -248,7 +250,6 @@ function shows all route-specific DDDs for a given drug.
 ### Paracetamol Route Comparison
 
 ``` r
-
 ddd_route_comparison("N02BE01")
 #> # A tibble: 3 × 6
 #>   atc_code atc_name      ddd uom   adm_r note 
@@ -265,7 +266,6 @@ let’s examine one.
 ### Aspirin: Where Route Really Matters
 
 ``` r
-
 ddd_route_comparison("N02BA01")
 #> # A tibble: 3 × 6
 #>   atc_code atc_name               ddd uom   adm_r note                          
@@ -286,7 +286,6 @@ If your prescription data contains multiple administration routes, you
 must specify `adm_r` so the correct DDD is used.
 
 ``` r
-
 mixed_route_rx <- data.frame(
   patient_id    = c(1, 2),
   drug_name     = c("aspirin", "aspirin (IV)"),
@@ -298,12 +297,13 @@ mixed_route_rx <- data.frame(
 )
 
 compute_ddd(mixed_route_rx)
-#> # A tibble: 2 × 11
+#> # A tibble: 2 × 13
 #>   patient_id drug_name  atc_code quantity strength strength_unit adm_r ddd_value
 #>        <dbl> <chr>      <chr>       <dbl>    <dbl> <chr>         <chr>     <dbl>
 #> 1          1 aspirin    N02BA01        30      500 mg            O             3
 #> 2          2 aspirin (… N02BA01        30      500 mg            P             1
-#> # ℹ 3 more variables: ddd_unit <chr>, total_amount <dbl>, ddd_ratio <dbl>
+#> # ℹ 5 more variables: ddd_unit <chr>, total_amount <dbl>, ddd_ratio <dbl>,
+#> #   status <chr>, reason <chr>
 ```
 
 Same drug. Same quantity. Different route:
@@ -332,7 +332,6 @@ function gives you an immediate overview of which anatomical groups have
 good DDD coverage and which do not.
 
 ``` r
-
 ddd_availability()
 #> # A tibble: 14 × 5
 #>    anatomical_group group_name            total_substances with_ddd pct_with_ddd
@@ -368,7 +367,6 @@ ddd_availability()
 will warn you and return `NA` in the `ddd_ratio` column.
 
 ``` r
-
 missing_rx <- data.frame(
   atc_code      = c("N02BA01", "A01AB08"),
   drug_name     = c("aspirin", "neomycin"),
@@ -381,12 +379,13 @@ missing_rx <- data.frame(
 result_missing <- compute_ddd(missing_rx)
 #> Warning: No DDD found for the following ATC code(s): "A01AB08"
 result_missing
-#> # A tibble: 2 × 10
+#> # A tibble: 2 × 12
 #>   atc_code drug_name quantity strength strength_unit adm_r ddd_value ddd_unit
 #>   <chr>    <chr>        <dbl>    <dbl> <chr>         <chr>     <dbl> <chr>   
 #> 1 N02BA01  aspirin        100      500 mg            O             3 g       
 #> 2 A01AB08  neomycin        30      100 mg            O            NA NA      
-#> # ℹ 2 more variables: total_amount <dbl>, ddd_ratio <dbl>
+#> # ℹ 4 more variables: total_amount <dbl>, ddd_ratio <dbl>, status <chr>,
+#> #   reason <chr>
 ```
 
 Neomycin (`A01AB08`) has no DDD — it is a topical antibiotic, and the
@@ -405,7 +404,6 @@ WHO does not assign DDDs for topical preparations. The `ddd_ratio` is
     `total_amount` may be a more honest metric
 
 ``` r
-
 # Count drugs with and without DDDs in your dataset
 result_missing %>%
   summarise(
@@ -433,20 +431,21 @@ workflow is:
 Use
 [`resolve_batch()`](https://vanhungtran.github.io/atcddd/reference/resolve_batch.md)
 to convert a list of drug names into ATC codes, working entirely offline
-against the bundled database.
+against the cached database.
 
 ``` r
-
 drug_names <- c("aspirin", "atorvastatin", "metformin", "atenolol")
 resolved <- resolve_batch(drug_names, source = "local")
 resolved
-#> # A tibble: 4 × 8
-#>   query        atc_code atc_name             ddd   uom   adm_r source match_type
-#>   <chr>        <chr>    <chr>                <chr> <chr> <chr> <chr>  <chr>     
-#> 1 aspirin      N02BA01  acetylsalicylic acid 3     g     O     local  synonym   
-#> 2 atorvastatin C10AA05  atorvastatin         20    mg    O     local  exact     
-#> 3 metformin    A10BA02  metformin            2     g     O     local  exact     
-#> 4 atenolol     C07AB03  atenolol             75    mg    O     local  exact
+#> ATC resolve 4 queries: 4 candidates (4 with DDD)
+#> # A tibble: 4 × 9
+#>   atc_code atc_name body_system l1    level_path routes ddd   has_ddd match_type
+#>   <chr>    <chr>    <chr>       <chr> <chr>      <chr>  <chr> <lgl>   <chr>     
+#> 1 N02BA01  acetyls… Nervous sy… N     N > N02 >… O; P;… 3 g   TRUE    synonym   
+#> 2 C10AA05  atorvas… Cardiovasc… C     C > C10 >… O      20 mg TRUE    synonym   
+#> 3 A10BA02  metform… Alimentary… A     A > A10 >… O      2 g   TRUE    synonym   
+#> 4 C07AB03  atenolol Cardiovasc… C     C > C07 >… O; P   75 mg TRUE    exact     
+#> Tip: atc_resolve_view(x, "path") or print(x, view = "full"); atc_resolve_view(x, plain_only = TRUE) drops combinations.
 ```
 
 The result includes the ATC code, official name, and the oral-route DDD
@@ -455,7 +454,6 @@ for each drug.
 ### Step 2: Build Prescription Records
 
 ``` r
-
 rx <- data.frame(
   drug_name     = drug_names,
   quantity      = c(100, 30, 90, 28),
@@ -469,7 +467,6 @@ rx <- data.frame(
 Pipe the entire workflow together with `%>%`:
 
 ``` r
-
 rx %>%
   left_join(resolved, by = c("drug_name" = "query")) %>%
   compute_ddd() %>%
@@ -502,7 +499,6 @@ Before running any analysis, check how many of your drugs have DDDs. Low
 coverage can invalidate your conclusions.
 
 ``` r
-
 ddd_availability() %>%
   filter(pct_with_ddd < 50) %>%
   select(anatomical_group, group_name, pct_with_ddd)
@@ -553,9 +549,11 @@ prescriptions.
 
 #### Use the Same Data Snapshot for Reproducibility
 
-The package bundles a fixed WHO snapshot (`2026-07-14`). For published
-research, always cite the snapshot date so others can reproduce your
-results exactly.
+WHO data are not redistributed with the package. After
+[`atc_download()`](https://vanhungtran.github.io/atcddd/reference/atc_download.md),
+cite the cached snapshot date and the SHA256 manifest from
+[`atc_manifest()`](https://vanhungtran.github.io/atcddd/reference/atc_manifest.md)
+so others can freeze the same index.
 
 ------------------------------------------------------------------------
 
@@ -585,21 +583,18 @@ results exactly.
 ## Session Information
 
 ``` r
-
 sessionInfo()
-#> R version 4.5.0 (2025-04-11 ucrt)
+#> R version 4.6.1 (2026-06-24 ucrt)
 #> Platform: x86_64-w64-mingw32/x64
-#> Running under: Windows 11 x64 (build 26200)
+#> Running under: Windows 11 x64 (build 26300)
 #> 
 #> Matrix products: default
 #>   LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] LC_COLLATE=English_United States.utf8 
-#> [2] LC_CTYPE=English_United States.utf8   
-#> [3] LC_MONETARY=English_United States.utf8
-#> [4] LC_NUMERIC=C                          
-#> [5] LC_TIME=English_United States.utf8    
+#> [1] LC_COLLATE=English_Switzerland.utf8  LC_CTYPE=English_Switzerland.utf8   
+#> [3] LC_MONETARY=English_Switzerland.utf8 LC_NUMERIC=C                        
+#> [5] LC_TIME=English_Switzerland.utf8    
 #> 
 #> time zone: Europe/Zurich
 #> tzcode source: internal
@@ -611,16 +606,17 @@ sessionInfo()
 #> [1] dplyr_1.2.1  atcddd_0.2.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] bit_4.6.0         jsonlite_2.0.0    crayon_1.5.3      compiler_4.5.0   
-#>  [5] tidyselect_1.2.1  stringr_1.6.0     parallel_4.5.0    jquerylib_0.1.4  
+#>  [1] bit_4.6.0         jsonlite_2.0.0    crayon_1.5.3      compiler_4.6.1   
+#>  [5] tidyselect_1.2.1  stringr_1.6.0     parallel_4.6.1    jquerylib_0.1.4  
 #>  [9] systemfonts_1.3.2 textshaping_1.0.5 yaml_2.3.12       fastmap_1.2.0    
 #> [13] readr_2.2.0       R6_2.6.1          generics_0.1.4    knitr_1.51       
-#> [17] htmlwidgets_1.6.4 tibble_3.3.1      desc_1.4.3        bslib_0.10.0     
-#> [21] pillar_1.11.1     tzdb_0.5.0        rlang_1.2.0       utf8_1.2.6       
-#> [25] stringi_1.8.7     cachem_1.1.0      xfun_0.57         fs_2.1.0         
-#> [29] sass_0.4.10       bit64_4.8.0       otel_0.2.0        memoise_2.0.1    
-#> [33] cli_3.6.5         withr_3.0.2       pkgdown_2.2.0     magrittr_2.0.5   
-#> [37] digest_0.6.39     vroom_1.7.1       hms_1.1.4         lifecycle_1.0.5  
-#> [41] vctrs_0.7.3       evaluate_1.0.5    glue_1.8.1        ragg_1.5.2       
-#> [45] rmarkdown_2.31    tools_4.5.0       pkgconfig_2.0.3   htmltools_0.5.9
+#> [17] htmlwidgets_1.6.4 tibble_3.3.1      desc_1.4.3        bslib_0.12.0     
+#> [21] pillar_1.11.1     tzdb_0.5.0        rlang_1.3.0       utf8_1.2.6       
+#> [25] stringi_1.8.9     cachem_1.1.0      xfun_0.60         fs_2.1.0         
+#> [29] sass_0.4.10       bit64_4.8.4       otel_0.2.0        memoise_2.0.1    
+#> [33] cli_3.6.6         withr_3.0.3       pkgdown_2.2.1     magrittr_2.0.5   
+#> [37] digest_0.6.39     vroom_1.7.1       rappdirs_0.3.4    hms_1.1.4        
+#> [41] lifecycle_1.0.5   vctrs_0.7.3       evaluate_1.0.5    glue_1.8.1       
+#> [45] ragg_1.5.2        rmarkdown_2.31    tools_4.6.1       pkgconfig_2.0.3  
+#> [49] htmltools_0.5.9
 ```

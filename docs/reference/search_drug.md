@@ -1,16 +1,20 @@
 # Search for drugs by name in the ATC database
 
-Searches the bundled WHO ATC database for drugs matching a query string.
+Searches the cached WHO ATC database for drugs matching a query string.
 Performs a multi-stage search: exact match → prefix match → substring
 match → word-boundary match. Results are ranked by match quality.
 
-This function works **fully offline** against the bundled data — no
+This function works **fully offline** against the cached data — no
 internet connection is needed once the database is loaded.
+
+Substances with multiple ATC codes (for example dexamethasone across
+systemic, topical, and sensory-organ groups) return one row per code so
+callers can link each hit to its anatomical group and routes.
 
 ## Usage
 
 ``` r
-search_drug(query, data = NULL, max_results = 20L)
+search_drug(query, data = NULL, max_results = 20L, detail = TRUE)
 ```
 
 ## Arguments
@@ -24,17 +28,25 @@ search_drug(query, data = NULL, max_results = 20L)
 
   Optional data frame to search (from
   [`atc_load_db()`](https://vanhungtran.github.io/atcddd/reference/atc_load_db.md)
-  or a custom source). If `NULL`, the bundled database is loaded
+  or a custom source). If `NULL`, the cached database is loaded
   automatically.
 
 - max_results:
 
   Integer; maximum number of results to return. Default is 20.
 
+- detail:
+
+  Logical; if `TRUE` (default), enrich each hit with ATC hierarchy
+  columns (`l1`–`l4`, parent names, anatomical group) and DDD route
+  information (`routes`, preferred `ddd`/`uom`/`adm_r`).
+
 ## Value
 
 A tibble of matching ATC codes and names, sorted by match quality (best
-matches first). Returns a 0-row tibble if no matches are found.
+matches first). Returns a 0-row tibble if no matches are found. With
+`detail = TRUE`, additional columns describe the ATC parents and
+available administration routes from the DDD table.
 
 ## Match Types
 
@@ -61,59 +73,95 @@ for hybrid local/live resolution.
 ``` r
 # \donttest{
 search_drug("aspirin")
-#> # A tibble: 1 × 4
-#>   match_type atc_code atc_name             level
-#>   <chr>      <chr>    <chr>                <int>
-#> 1 synonym    N02BA01  acetylsalicylic acid     5
+#> # A tibble: 1 × 19
+#>   match_type atc_code atc_name          level l1    l2    l3    l4    level_path
+#>   <chr>      <chr>    <chr>             <int> <chr> <chr> <chr> <chr> <chr>     
+#> 1 synonym    N02BA01  acetylsalicylic …     5 N     N02   N02B  N02BA N > N02 >…
+#> # ℹ 10 more variables: anatomical_group <chr>, l1_name <chr>, l2_name <chr>,
+#> #   l3_name <chr>, l4_name <chr>, level_path_name <chr>, routes <chr>,
+#> #   ddd <chr>, uom <chr>, adm_r <chr>
 search_drug("paracetamol")
-#> # A tibble: 8 × 4
-#>   match_type  atc_code atc_name                                      level
-#>   <chr>       <chr>    <chr>                                         <int>
-#> 1 exact       N02BE01  paracetamol                                       5
-#> 2 starts_with N02BE51  paracetamol, combinations excl. psycholeptics     5
-#> 3 starts_with N02BE71  paracetamol, combinations with psycholeptics      5
-#> 4 contains    N02AJ01  dihydrocodeine and paracetamol                    5
-#> 5 contains    N02AJ06  codeine and paracetamol                           5
-#> 6 contains    N02AJ13  tramadol and paracetamol                          5
-#> 7 contains    N02AJ17  oxycodone and paracetamol                         5
-#> 8 contains    N02AJ22  hydrocodone and paracetamol                       5
+#> # A tibble: 8 × 19
+#>   match_type  atc_code atc_name         level l1    l2    l3    l4    level_path
+#>   <chr>       <chr>    <chr>            <int> <chr> <chr> <chr> <chr> <chr>     
+#> 1 common_name N02BE01  paracetamol          5 N     N02   N02B  N02BE N > N02 >…
+#> 2 starts_with N02BE51  paracetamol, co…     5 N     N02   N02B  N02BE N > N02 >…
+#> 3 starts_with N02BE71  paracetamol, co…     5 N     N02   N02B  N02BE N > N02 >…
+#> 4 contains    N02AJ01  dihydrocodeine …     5 N     N02   N02A  N02AJ N > N02 >…
+#> 5 contains    N02AJ06  codeine and par…     5 N     N02   N02A  N02AJ N > N02 >…
+#> 6 contains    N02AJ13  tramadol and pa…     5 N     N02   N02A  N02AJ N > N02 >…
+#> 7 contains    N02AJ17  oxycodone and p…     5 N     N02   N02A  N02AJ N > N02 >…
+#> 8 contains    N02AJ22  hydrocodone and…     5 N     N02   N02A  N02AJ N > N02 >…
+#> # ℹ 10 more variables: anatomical_group <chr>, l1_name <chr>, l2_name <chr>,
+#> #   l3_name <chr>, l4_name <chr>, level_path_name <chr>, routes <chr>,
+#> #   ddd <chr>, uom <chr>, adm_r <chr>
 search_drug("statin", max_results = 10)
-#> # A tibble: 10 × 4
-#>    match_type atc_code atc_name                     level
-#>    <chr>      <chr>    <chr>                        <int>
-#>  1 contains   A07AA02  nystatin                         5
-#>  2 contains   A10BH51  sitagliptin and simvastatin      5
-#>  3 contains   A10BH52  gemigliptin and rosuvastatin     5
-#>  4 contains   B02AB05  ulinastatin                      5
-#>  5 contains   C10AA01  simvastatin                      5
-#>  6 contains   C10AA02  lovastatin                       5
-#>  7 contains   C10AA03  pravastatin                      5
-#>  8 contains   C10AA04  fluvastatin                      5
-#>  9 contains   C10AA05  atorvastatin                     5
-#> 10 contains   C10AA06  cerivastatin                     5
+#> # A tibble: 10 × 19
+#>    match_type atc_code atc_name         level l1    l2    l3    l4    level_path
+#>    <chr>      <chr>    <chr>            <int> <chr> <chr> <chr> <chr> <chr>     
+#>  1 contains   A07AA02  nystatin             5 A     A07   A07A  A07AA A > A07 >…
+#>  2 contains   A10BH51  sitagliptin and…     5 A     A10   A10B  A10BH A > A10 >…
+#>  3 contains   A10BH52  gemigliptin and…     5 A     A10   A10B  A10BH A > A10 >…
+#>  4 contains   B02AB05  ulinastatin          5 B     B02   B02A  B02AB B > B02 >…
+#>  5 contains   C10AA01  simvastatin          5 C     C10   C10A  C10AA C > C10 >…
+#>  6 contains   C10AA02  lovastatin           5 C     C10   C10A  C10AA C > C10 >…
+#>  7 contains   C10AA03  pravastatin          5 C     C10   C10A  C10AA C > C10 >…
+#>  8 contains   C10AA04  fluvastatin          5 C     C10   C10A  C10AA C > C10 >…
+#>  9 contains   C10AA05  atorvastatin         5 C     C10   C10A  C10AA C > C10 >…
+#> 10 contains   C10AA06  cerivastatin         5 C     C10   C10A  C10AA C > C10 >…
+#> # ℹ 10 more variables: anatomical_group <chr>, l1_name <chr>, l2_name <chr>,
+#> #   l3_name <chr>, l4_name <chr>, level_path_name <chr>, routes <chr>,
+#> #   ddd <chr>, uom <chr>, adm_r <chr>
 search_drug("hydrocortisone")
-#> # A tibble: 20 × 4
-#>    match_type  atc_code atc_name                                level
-#>    <chr>       <chr>    <chr>                                   <int>
-#>  1 exact       A01AC03  hydrocortisone                              5
-#>  2 exact       A07EA02  hydrocortisone                              5
-#>  3 exact       C05AA01  hydrocortisone                              5
-#>  4 exact       D07AA02  hydrocortisone                              5
-#>  5 exact       D07XA01  hydrocortisone                              5
-#>  6 exact       H02AB09  hydrocortisone                              5
-#>  7 exact       S01BA02  hydrocortisone                              5
-#>  8 exact       S01CB03  hydrocortisone                              5
-#>  9 exact       S02BA01  hydrocortisone                              5
-#> 10 starts_with D07AB02  hydrocortisone butyrate                     5
-#> 11 starts_with D07AB11  hydrocortisone buteprate                    5
-#> 12 starts_with D07AC16  hydrocortisone aceponate                    5
-#> 13 starts_with D07BA04  hydrocortisone and antiseptics              5
-#> 14 starts_with D07BB04  hydrocortisone butyrate and antiseptics     5
-#> 15 starts_with D07CA01  hydrocortisone and antibiotics              5
-#> 16 starts_with R01AD60  hydrocortisone, combinations                5
-#> 17 starts_with S01BB01  hydrocortisone and mydriatics               5
-#> 18 starts_with S01CA03  hydrocortisone and antiinfectives           5
-#> 19 starts_with S02CA03  hydrocortisone and antiinfectives           5
-#> 20 starts_with S03CA04  hydrocortisone and antiinfectives           5
+#> # A tibble: 20 × 19
+#>    match_type  atc_code atc_name        level l1    l2    l3    l4    level_path
+#>    <chr>       <chr>    <chr>           <int> <chr> <chr> <chr> <chr> <chr>     
+#>  1 synonym     D07AA02  hydrocortisone      5 D     D07   D07A  D07AA D > D07 >…
+#>  2 exact       A01AC03  hydrocortisone      5 A     A01   A01A  A01AC A > A01 >…
+#>  3 exact       A07EA02  hydrocortisone      5 A     A07   A07E  A07EA A > A07 >…
+#>  4 exact       C05AA01  hydrocortisone      5 C     C05   C05A  C05AA C > C05 >…
+#>  5 exact       D07XA01  hydrocortisone      5 D     D07   D07X  D07XA D > D07 >…
+#>  6 exact       H02AB09  hydrocortisone      5 H     H02   H02A  H02AB H > H02 >…
+#>  7 exact       S01BA02  hydrocortisone      5 S     S01   S01B  S01BA S > S01 >…
+#>  8 exact       S01CB03  hydrocortisone      5 S     S01   S01C  S01CB S > S01 >…
+#>  9 exact       S02BA01  hydrocortisone      5 S     S02   S02B  S02BA S > S02 >…
+#> 10 starts_with D07AB02  hydrocortisone…     5 D     D07   D07A  D07AB D > D07 >…
+#> 11 starts_with D07AB11  hydrocortisone…     5 D     D07   D07A  D07AB D > D07 >…
+#> 12 starts_with D07AC16  hydrocortisone…     5 D     D07   D07A  D07AC D > D07 >…
+#> 13 starts_with D07BA04  hydrocortisone…     5 D     D07   D07B  D07BA D > D07 >…
+#> 14 starts_with D07BB04  hydrocortisone…     5 D     D07   D07B  D07BB D > D07 >…
+#> 15 starts_with D07CA01  hydrocortisone…     5 D     D07   D07C  D07CA D > D07 >…
+#> 16 starts_with R01AD60  hydrocortisone…     5 R     R01   R01A  R01AD R > R01 >…
+#> 17 starts_with S01BB01  hydrocortisone…     5 S     S01   S01B  S01BB S > S01 >…
+#> 18 starts_with S01CA03  hydrocortisone…     5 S     S01   S01C  S01CA S > S01 >…
+#> 19 starts_with S02CA03  hydrocortisone…     5 S     S02   S02C  S02CA S > S02 >…
+#> 20 starts_with S03CA04  hydrocortisone…     5 S     S03   S03C  S03CA S > S03 >…
+#> # ℹ 10 more variables: anatomical_group <chr>, l1_name <chr>, l2_name <chr>,
+#> #   l3_name <chr>, l4_name <chr>, level_path_name <chr>, routes <chr>,
+#> #   ddd <chr>, uom <chr>, adm_r <chr>
+# Multi-code substance: body system (l1) and routes help disambiguate
+search_drug("dexamethasone", max_results = 20)
+#> # A tibble: 16 × 19
+#>    match_type  atc_code atc_name        level l1    l2    l3    l4    level_path
+#>    <chr>       <chr>    <chr>           <int> <chr> <chr> <chr> <chr> <chr>     
+#>  1 synonym     H02AB02  dexamethasone       5 H     H02   H02A  H02AB H > H02 >…
+#>  2 exact       A01AC02  dexamethasone       5 A     A01   A01A  A01AC A > A01 >…
+#>  3 exact       C05AA09  dexamethasone       5 C     C05   C05A  C05AA C > C05 >…
+#>  4 exact       D07AB19  dexamethasone       5 D     D07   D07A  D07AB D > D07 >…
+#>  5 exact       D07XB05  dexamethasone       5 D     D07   D07X  D07XB D > D07 >…
+#>  6 exact       D10AA03  dexamethasone       5 D     D10   D10A  D10AA D > D10 >…
+#>  7 exact       R01AD03  dexamethasone       5 R     R01   R01A  R01AD R > R01 >…
+#>  8 exact       S01BA01  dexamethasone       5 S     S01   S01B  S01BA S > S01 >…
+#>  9 exact       S01CB01  dexamethasone       5 S     S01   S01C  S01CB S > S01 >…
+#> 10 exact       S02BA06  dexamethasone       5 S     S02   S02B  S02BA S > S02 >…
+#> 11 exact       S03BA01  dexamethasone       5 S     S03   S03B  S03BA S > S03 >…
+#> 12 starts_with D07CB04  dexamethasone …     5 D     D07   D07C  D07CB D > D07 >…
+#> 13 starts_with R01AD53  dexamethasone,…     5 R     R01   R01A  R01AD R > R01 >…
+#> 14 starts_with S01CA01  dexamethasone …     5 S     S01   S01C  S01CA S > S01 >…
+#> 15 starts_with S02CA06  dexamethasone …     5 S     S02   S02C  S02CA S > S02 >…
+#> 16 starts_with S03CA01  dexamethasone …     5 S     S03   S03C  S03CA S > S03 >…
+#> # ℹ 10 more variables: anatomical_group <chr>, l1_name <chr>, l2_name <chr>,
+#> #   l3_name <chr>, l4_name <chr>, level_path_name <chr>, routes <chr>,
+#> #   ddd <chr>, uom <chr>, adm_r <chr>
 # }
 ```

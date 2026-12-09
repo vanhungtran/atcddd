@@ -1,6 +1,7 @@
 # atcddd: WHO ATC/DDD Crawler and Parser
 # Tests for DDD computation functions (compute_ddd, compute_did,
-# ddd_availability, ddd_route_comparison)
+# ddd_availability, ddd_route_comparison, ddd_route_counts,
+# atc_code_counts, ddd_unit_counts)
 #
 # All tests use synthetic test fixtures (inst/extdata/synthetic_ddd.csv).
 # No real WHO data is distributed with this package.
@@ -268,4 +269,189 @@ test_that("ddd_route_comparison: unknown code returns empty result", {
 
   expect_s3_class(routes, "tbl_df")
   expect_equal(nrow(routes), 0L)
+  expect_equal(ncol(routes), 0L)
+})
+
+
+test_that("ddd_route_comparison: vector of codes returns one ordered table", {
+  .load_synthetic_ddd()
+
+  # Input order is reversed; X99XX99 is a valid Level 5 code with no rows.
+  routes <- ddd_route_comparison(c("X01AA02", "X99XX99", "X01AA01"))
+
+  expect_s3_class(routes, "tbl_df")
+  expect_named(
+    routes,
+    c("atc_code", "atc_name", "ddd", "uom", "adm_r", "note")
+  )
+  expect_equal(routes$atc_code, c("X01AA01", "X01AA01", "X01AA02"))
+  expect_equal(routes$adm_r, c("O", "P", "O"))
+})
+
+
+test_that("ddd_route_comparison: missing routes sort last", {
+  routes <- ddd_route_comparison(
+    "X01AA01",
+    data = data.frame(
+      atc_code = "X01AA01",
+      atc_name = "testolone",
+      ddd = c(1, 0.5, 2),
+      uom = "g",
+      adm_r = c(NA, "P", "O"),
+      note = "",
+      stringsAsFactors = FALSE
+    )
+  )
+
+  expect_equal(routes$adm_r, c("O", "P", NA_character_))
+  expect_named(
+    routes,
+    c("atc_code", "atc_name", "ddd", "uom", "adm_r", "note")
+  )
+})
+
+
+test_that("ddd_route_comparison: unknown vector keeps the standard columns", {
+  .load_synthetic_ddd()
+
+  routes <- ddd_route_comparison(c("X99XX99", "X98XX98"))
+
+  expect_s3_class(routes, "tbl_df")
+  expect_equal(nrow(routes), 0L)
+  expect_named(
+    routes,
+    c("atc_code", "atc_name", "ddd", "uom", "adm_r", "note")
+  )
+})
+
+
+test_that("ddd_route_comparison: a code below Level 4 is an error", {
+  expect_error(ddd_route_comparison("X01"), "Level 4")
+  expect_error(ddd_route_comparison(c("X01AA01", "X01")), "Level 4")
+  expect_error(ddd_route_comparison(character()), "character")
+})
+
+
+# ---------------------------------------------------------------------------
+# ddd_route_counts()
+# ---------------------------------------------------------------------------
+
+test_that("ddd_route_counts: columns and min_n filter", {
+  .load_synthetic_ddd()
+
+  counts <- ddd_route_counts()
+
+  expect_s3_class(counts, "tbl_df")
+  expect_named(
+    counts,
+    c("anatomical_group", "group_name", "adm_r", "route_label", "n_substances")
+  )
+  expect_equal(counts$anatomical_group, c("X", "X", "X"))
+  expect_true(all(is.na(counts$group_name)))
+  expect_equal(counts$adm_r, c("O", "P", "T"))
+  expect_equal(counts$route_label, c("Oral", "Parenteral", "T"))
+  expect_equal(counts$n_substances, c(6L, 2L, 1L))
+
+  filtered <- ddd_route_counts(min_n = 2L)
+  expect_equal(filtered$adm_r, c("O", "P"))
+  expect_true(all(filtered$n_substances >= 2L))
+
+  dropped <- ddd_route_counts(min_n = 3)
+  expect_equal(dropped$adm_r, "O")
+  expect_equal(dropped$n_substances, 6L)
+
+  expect_error(ddd_route_counts(min_n = 0), "positive integer")
+  expect_error(ddd_route_counts(min_n = 1.5), "positive integer")
+  expect_error(ddd_route_counts(min_n = -1L), "positive integer")
+
+  named <- ddd_route_counts(data.frame(
+    atc_code = c("N02BE01", "R03AC02"),
+    ddd = c(3, 0.8),
+    adm_r = c("O", "Inhal"),
+    stringsAsFactors = FALSE
+  ))
+  expect_equal(named$group_name, c(
+    "Nervous system",
+    "Respiratory system"
+  ))
+  expect_equal(named$route_label, c("Oral", "Inhalation"))
+})
+
+
+# ---------------------------------------------------------------------------
+# atc_code_counts()
+# ---------------------------------------------------------------------------
+
+test_that("atc_code_counts: levels in a small X-prefix table", {
+  codes <- data.frame(
+    atc_code = c(
+      "X", "X01", "X02", "X01A", "X01AA", "X01AA01", "X01AA01", "not-a-code"
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  counts <- atc_code_counts(codes)
+
+  expect_s3_class(counts, "tbl_df")
+  expect_named(counts, c("level", "n"))
+  expect_type(counts$level, "integer")
+  expect_equal(counts$level, 1:5)
+  # X01 and X02 are level 2. The repeated X01AA01 counts once.
+  expect_equal(counts$n, c(1L, 2L, 1L, 1L, 1L))
+
+  empty <- atc_code_counts(data.frame(atc_code = "not-a-code", stringsAsFactors = FALSE))
+  expect_equal(nrow(empty), 0L)
+  expect_named(empty, c("level", "n"))
+  expect_type(empty$level, "integer")
+  expect_type(empty$n, "integer")
+
+  expect_error(atc_code_counts(data.frame(x = 1)), "atc_code")
+})
+
+
+test_that("atc_code_counts: NULL data uses the cached codes table", {
+  .load_synthetic_ddd()
+
+  counts <- atc_code_counts()
+
+  expect_equal(counts$level, 1:5)
+  expect_equal(counts$n, c(1L, 2L, 2L, 3L, 7L))
+})
+
+
+# ---------------------------------------------------------------------------
+# ddd_unit_counts()
+# ---------------------------------------------------------------------------
+
+test_that("ddd_unit_counts: mass on the synthetic fixture, ml on a small table", {
+  .load_synthetic_ddd()
+
+  syn <- ddd_unit_counts()
+  expect_named(syn, c("family", "n_entries", "n_substances"))
+  expect_equal(syn$family, "mass")
+  expect_equal(syn$n_entries, 9L)
+  expect_equal(syn$n_substances, 7L)
+
+  # The fixture has g and mg, not ml.
+  tiny <- data.frame(
+    atc_code = c("X01AA01", "X01AA01", "X01AA02", "X01AA03"),
+    ddd = c(1, 10, 5, NA),
+    uom = c("g", "mg", "ml", "ml"),
+    stringsAsFactors = FALSE
+  )
+  counts <- ddd_unit_counts(tiny)
+
+  expect_equal(counts$family, c("mass", "volume"))
+  mass <- counts[counts$family == "mass", ]
+  vol <- counts[counts$family == "volume", ]
+  expect_equal(mass$n_entries, 2L)
+  expect_equal(mass$n_substances, 1L)
+  expect_equal(vol$n_entries, 1L)
+  expect_equal(vol$n_substances, 1L)
+
+  family <- getFromNamespace(".ddd_unit_family", "atcddd")
+  expect_equal(
+    family(c("mg", "G", "mcg", "U", "TU", "MU", "ml", "mmol", "lsu", "tablet", "foo", NA)),
+    c("mass", "mass", "mass", "unit", "unit", "unit", "volume", "mmol", "lsu", "tablet", NA, NA)
+  )
 })

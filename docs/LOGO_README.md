@@ -6,7 +6,6 @@ This script generates 5 different professional logo options for the
 ## Quick Start
 
 ``` r
-
 # Run the logo creation script
 source("create_logo.R")
 ```
@@ -26,42 +25,42 @@ This will generate 5 PNG files with transparent backgrounds in
 
 ### Option 1: Hierarchy Bar Chart
 
-**File:** `logo_option1.png`\
-**Theme:** Data visualization showing the 5-level ATC hierarchy\
+**File:** `logo_option1.png`  
+**Theme:** Data visualization showing the 5-level ATC hierarchy  
 **Best for:** Emphasizing the hierarchical structure and data analysis
-capabilities\
+capabilities  
 **Colors:** Blue-green gradient with warm accents
 
 ### Option 2: Molecular Network
 
-**File:** `logo_option2.png`\
-**Theme:** Connected nodes representing drug relationships\
-**Best for:** Scientific/research focus, showing interconnectedness\
+**File:** `logo_option2.png`  
+**Theme:** Connected nodes representing drug relationships  
+**Best for:** Scientific/research focus, showing interconnectedness  
 **Colors:** Teal connections with dark nodes
 
 ### Option 3: Medical Cross + Data
 
-**File:** `logo_option3.png`\
-**Theme:** Healthcare symbol combined with data points\
-**Best for:** Clear medical/pharmaceutical identity\
+**File:** `logo_option3.png`  
+**Theme:** Healthcare symbol combined with data points  
+**Best for:** Clear medical/pharmaceutical identity  
 **Colors:** Teal cross with orange data points
 
 ### Option 4: Pills/Capsules ⭐ RECOMMENDED
 
-**File:** `logo_option4.png`\
-**Theme:** Stylized pharmaceutical capsules in 5 colors\
+**File:** `logo_option4.png`  
+**Theme:** Stylized pharmaceutical capsules in 5 colors  
 **Best for:** Immediate recognition as a pharmacy/drug classification
-tool\
+tool  
 **Colors:** Full spectrum from blues to oranges (representing ATC
-levels)\
+levels)  
 **Why recommended:** Clear, recognizable, and directly relates to
 medications
 
 ### Option 5: Minimalist ATC Text
 
-**File:** `logo_option5.png`\
-**Theme:** Clean typography with “ATC” letters and bar chart\
-**Best for:** Modern, minimalist aesthetic\
+**File:** `logo_option5.png`  
+**Theme:** Clean typography with “ATC” letters and bar chart  
+**Best for:** Modern, minimalist aesthetic  
 **Colors:** Dark blue text with teal/blue bars
 
 ## Color Palette
@@ -81,7 +80,6 @@ All logos use a consistent, professional color scheme:
 3.  Rename it to `logo.png`:
 
 ``` r
-
 # Example: Select option 4 (pills theme)
 file.copy("man/figures/logo_option4.png", 
           "man/figures/logo.png", 
@@ -108,7 +106,6 @@ To customize any logo, edit `create_logo.R`:
 ## Requirements
 
 ``` r
-
 install.packages(c("hexSticker", "ggplot2", "dplyr", "showtext"))
 ```
 

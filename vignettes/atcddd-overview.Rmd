@@ -291,6 +291,30 @@ Share of substances with a DDD, by Level-1 group.
 ddd_availability(ddd)
 ```
 
+### `ddd_route_counts()`
+
+Distinct substances by anatomical group and administration route.
+
+```{r ddd-route-counts}
+ddd_route_counts(ddd)
+```
+
+### `ddd_unit_counts()`
+
+DDD rows and substances by unit family (mass, unit, volume, mmol).
+
+```{r ddd-unit-counts}
+ddd_unit_counts(ddd)
+```
+
+### `atc_code_counts()`
+
+Distinct codes at each hierarchy level.
+
+```{r atc-code-counts}
+atc_code_counts(codes)
+```
+
 ### `compute_ddd()`
 
 Convert prescription lines to DDD ratios. Columns required:

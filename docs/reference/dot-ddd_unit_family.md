@@ -12,9 +12,10 @@ Classify a unit into a conversion family
 
 - unit:
 
-  Character unit string (e.g. `"mg"`, `"MU"`).
+  Character vector of unit strings (e.g. `"mg"`, `"MU"`).
 
 ## Value
 
-Character string naming the family (`"mass"`, `"unit"`, `"volume"`,
-`"mmol"`, `"lsu"`, `"tablet"`) or `NA_character_` if unrecognised.
+Character vector the same length as `unit`. Family names are `"mass"`,
+`"unit"`, `"volume"`, `"mmol"`, `"lsu"`, or `"tablet"`. Unrecognised
+units, including `NA`, are `NA_character_`.

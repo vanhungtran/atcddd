@@ -20,25 +20,25 @@ compute_ddd(x, adm_r = "O", ...)
 
   `atc_code`
 
-  : Character vector of ATC codes (Level 5, e.g. `"N02BE01"`).
+  :   Character vector of ATC codes (Level 5, e.g. `"N02BE01"`).
 
   `quantity`
 
-  : Numeric; the number of units administered (tablets, ml, etc.).
+  :   Numeric; the number of units administered (tablets, ml, etc.).
 
   `strength`
 
-  : Numeric; the amount per unit (mg per tablet, mg per ml, etc.).
+  :   Numeric; the amount per unit (mg per tablet, mg per ml, etc.).
 
   `strength_unit`
 
-  : Optional character; the unit of `strength`. Defaults to `"mg"` if
-    not supplied.
+  :   Optional character; the unit of `strength`. Defaults to `"mg"` if
+      not supplied.
 
   `adm_r`
 
-  : Optional character; the route of administration per row. If absent,
-    the global `adm_r` parameter is used.
+  :   Optional character; the route of administration per row. If
+      absent, the global `adm_r` parameter is used.
 
   Any additional columns (e.g. `patient_id`, `prescription_date`) are
   preserved in the output.
@@ -122,14 +122,15 @@ prescriptions <- data.frame(
   adm_r         = c("O", "O", "O", "O")
 )
 compute_ddd(prescriptions)
-#> # A tibble: 4 × 10
+#> # A tibble: 4 × 12
 #>   patient_id atc_code quantity strength strength_unit adm_r ddd_value ddd_unit
 #>        <dbl> <chr>       <dbl>    <dbl> <chr>         <chr>     <dbl> <chr>   
 #> 1          1 N02BA01       100      500 mg            O             3 g       
 #> 2          1 C10AA05        30       20 mg            O            20 mg      
 #> 3          2 N02BA01        60      500 mg            O             3 g       
 #> 4          3 A10BA02        90      500 mg            O             2 g       
-#> # ℹ 2 more variables: total_amount <dbl>, ddd_ratio <dbl>
+#> # ℹ 4 more variables: total_amount <dbl>, ddd_ratio <dbl>, status <chr>,
+#> #   reason <chr>
 
 # Without strength_unit column (defaults to "mg")
 df <- data.frame(
@@ -138,11 +139,11 @@ df <- data.frame(
   strength = c(500, 20)
 )
 compute_ddd(df)
-#> # A tibble: 2 × 9
+#> # A tibble: 2 × 11
 #>   atc_code quantity strength strength_unit adm_r ddd_value ddd_unit total_amount
 #>   <chr>       <dbl>    <dbl> <chr>         <chr>     <dbl> <chr>           <dbl>
 #> 1 N02BA01       100      500 mg            O             3 g               50000
 #> 2 C10AA05        30       20 mg            O            20 mg                600
-#> # ℹ 1 more variable: ddd_ratio <dbl>
+#> # ℹ 3 more variables: ddd_ratio <dbl>, status <chr>, reason <chr>
 # }
 ```

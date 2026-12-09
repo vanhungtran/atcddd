@@ -1,6 +1,6 @@
-# Load the bundled WHO DDD data into memory
+# Load cached WHO DDD data into memory
 
-Load the bundled WHO DDD data into memory
+Load cached WHO DDD data into memory
 
 ## Usage
 
@@ -13,9 +13,11 @@ Load the bundled WHO DDD data into memory
 - data:
 
   Optional pre-loaded DDD data frame. If `NULL`, loads from the
-  in-memory cache (via
-  [`atc_load_db`](https://vanhungtran.github.io/atcddd/reference/atc_load_db.md))
-  or the bundled CSV file.
+  in-memory cache (populated by
+  [`atc_load_db`](https://vanhungtran.github.io/atcddd/reference/atc_load_db.md)
+  or
+  [`atc_download`](https://vanhungtran.github.io/atcddd/reference/atc_download.md))
+  or directly from the user-cache CSV.
 
 ## Value
 

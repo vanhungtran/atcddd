@@ -280,9 +280,8 @@ atc_codes %>%
   ggplot(aes(x = reorder(group_label, n), y = n, fill = n)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = n), hjust = -0.2, size = 3.5) +
-  # scifig sequential: pale → blue_secondary → blue_main
   scale_fill_gradientn(
-    colours = c("#E8F0F8", "#3775BA", "#0F4D92"),
+    colours = c("#E7F6F2", "#91D1C2", "#00A087"),
     guide = "none"
   ) +
   coord_flip() +
@@ -320,9 +319,8 @@ atc_codes %>%
   ggplot(aes(x = factor(level), y = n, fill = factor(level))) +
   geom_col(width = 0.6) +
   geom_text(aes(label = n), vjust = -0.5, size = 4) +
-  # scifig roles: blue_main → blue_secondary → teal → violet → red_strong
   scale_fill_manual(
-    values = c("#0F4D92", "#3775BA", "#42949E", "#9A4D8E", "#B64342"),
+    values = c("#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"),
     guide = "none"
   ) +
   scale_x_discrete(labels = c(

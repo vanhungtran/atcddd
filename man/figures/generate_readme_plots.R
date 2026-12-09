@@ -65,21 +65,22 @@ stopifnot(
 ddd <- readr::read_csv(ddd_csv, show_col_types = FALSE)
 cod <- readr::read_csv(codes_csv, show_col_types = FALSE)
 
-# Role colours (fixed identity across figures)
-col_main   <- scifig_role("blue_main")
-col_sec    <- scifig_role("blue_secondary")
-col_red    <- scifig_role("red_strong")
-col_teal   <- scifig_role("teal")
-col_violet <- scifig_role("violet")
-col_green  <- scifig_role("green_dark")
-col_neutral <- scifig_role("neutral")
-col_red2   <- scifig_role("red_2")
-col_green3 <- scifig_role("green_3")
+# NPG palette (scifig "npg"): coral, teal, navy, sky, peach, slate, mint, red, brown, tan.
+# A different family from the house blue ramp.
+npg <- scifig_colours(10, journal = J, palette = "npg")
+col_main    <- npg[[2]]   # teal
+col_sec     <- npg[[4]]   # sky
+col_red     <- npg[[1]]   # coral
+col_teal    <- npg[[7]]   # mint
+col_violet  <- npg[[5]]   # peach
+col_green   <- npg[[3]]   # navy
+col_neutral <- "#E6E6E6"
+col_red2    <- npg[[9]]   # brown
+col_green3  <- npg[[6]]   # slate
 
-# Sequential fills: pale → blue_main (coverage / continuous)
-seq_blue <- grDevices::colorRampPalette(c("#E8F0F8", col_sec, col_main))(100)
-# Heatmap: low (neutral/pale) → mid (teal) → high (blue_main)
-seq_heat <- grDevices::colorRampPalette(c("#F2F2F2", col_teal, col_sec, col_main))(100)
+# Sequential fills: pale mint → teal (counts). Heatmap: pale → peach → coral.
+seq_blue <- grDevices::colorRampPalette(c("#E7F6F2", col_teal, col_main))(100)
+seq_heat <- grDevices::colorRampPalette(c("#F7F4F2", col_violet, col_red))(100)
 
 # Categorical routes — role-named where meaning is clear; palette after that
 route_palette <- c(
@@ -90,7 +91,7 @@ route_palette <- c(
   "Transdermal" = col_teal,
   "Inhalation"  = col_green,
   "Nasal"       = col_red2,
-  "Vaginal"     = scifig_role("green_3"),
+  "Vaginal"     = col_green3,
   "Implant"     = col_neutral
 )
 
@@ -203,13 +204,7 @@ code_dist <- cod %>%
   ) %>%
   mutate(level_label = factor(level_label, levels = rev(level_names)))
 
-pyramid_fill <- c(
-  scifig_role("blue_main"),
-  scifig_role("blue_secondary"),
-  scifig_role("teal"),
-  scifig_role("violet"),
-  scifig_role("red_strong")
-)
+pyramid_fill <- c(col_main, col_sec, col_red, col_violet, col_green)
 names(pyramid_fill) <- as.character(1:5)
 
 p2 <- code_dist %>%
@@ -343,10 +338,9 @@ p4 <- route_groups %>%
   scale_fill_gradientn(
     colours = seq_heat,
     na.value = "grey95",
-    name = "Substances with DDD",
+    name = NULL,
     guide = guide_colorbar(
-      barwidth = 12, barheight = 0.5,
-      title.position = "top", title.hjust = 0.5
+      barwidth = 12, barheight = 0.5
     )
   ) +
   scale_colour_identity(guide = "none") +
@@ -359,7 +353,9 @@ p4 <- route_groups %>%
   theme_readme() +
   theme(
     panel.grid = element_blank(),
-    axis.text.x = element_text(angle = 30, hjust = 1)
+    axis.text.x = element_text(angle = 30, hjust = 1),
+    legend.box.margin = margin(t = 6, b = 0),
+    plot.margin = margin(4, 8, 8, 4)
   )
 
 r4 <- save_readme(
@@ -371,8 +367,439 @@ r4 <- save_readme(
   also = "readme-ddd-heatmap-v2"
 )
 
+# 6.5 pt sits inside Nature's 5–7 pt window. ggplot2 text size is millimetres.
+txt_mm <- 6.5 / ggplot2::.pt
+cap_src <- "Data: WHO ATC/DDD Index (user cache; not redistributed)"
+
+# Exported summaries when they exist and match; otherwise the CSV tallies below.
+safe_export <- function(name) {
+  if (!name %in% getNamespaceExports("atcddd")) return(NULL)
+  tryCatch(
+    getExportedValue("atcddd", name)(),
+    error = function(e) {
+      message(name, "() failed; using CSV aggregation. ", conditionMessage(e))
+      NULL
+    }
+  )
+}
+
+as_code_counts <- function(obj) {
+  if (is.null(obj) || !is.data.frame(obj)) return(NULL)
+  gcol <- intersect(names(obj), c("group", "anatomical_group"))
+  lcol <- intersect(names(obj), c("level", "atc_level"))
+  ncol <- intersect(names(obj), c("n", "n_codes", "count"))
+  if (length(gcol) != 1L || length(lcol) != 1L || length(ncol) != 1L) return(NULL)
+  data.frame(
+    group = as.character(obj[[gcol]]),
+    level = as.integer(obj[[lcol]]),
+    n = as.integer(obj[[ncol]]),
+    stringsAsFactors = FALSE
+  )
+}
+
+as_unit_counts <- function(obj) {
+  if (is.null(obj) || !is.data.frame(obj)) return(NULL)
+  fcol <- intersect(names(obj), c("family", "unit_family"))
+  ncol <- intersect(names(obj), c("n", "n_rows", "count"))
+  if (length(fcol) != 1L || length(ncol) != 1L) return(NULL)
+  data.frame(
+    family = as.character(obj[[fcol]]),
+    n = as.integer(obj[[ncol]]),
+    stringsAsFactors = FALSE
+  )
+}
+
+as_route_counts <- function(obj) {
+  if (is.null(obj) || !is.data.frame(obj)) return(NULL)
+  if (all(c("bin", "n") %in% names(obj))) {
+    return(data.frame(
+      bin = as.character(obj$bin),
+      n = as.integer(obj$n),
+      stringsAsFactors = FALSE
+    ))
+  }
+  if (all(c("n_routes", "n") %in% names(obj))) {
+    return(data.frame(
+      n_routes = as.integer(obj$n_routes),
+      n = as.integer(obj$n),
+      stringsAsFactors = FALSE
+    ))
+  }
+  NULL
+}
+
+# mg/g/mcg = mass, u/tu/mu = unit, ml = volume, mmol = mmol; everything else is other.
+unit_family <- function(unit) {
+  x <- tolower(trimws(as.character(unit)))
+  x[is.na(unit)] <- ""
+  case_when(
+    x %in% c("mg", "g", "mcg") ~ "Mass",
+    x %in% c("u", "tu", "mu") ~ "Unit / IU",
+    x == "ml" ~ "Volume",
+    x == "mmol" ~ "mmol",
+    TRUE ~ "Other"
+  )
+}
+
+pct_label <- function(n, total) {
+  pct <- 100 * n / total
+  if_else(
+    pct >= 1,
+    sprintf("%s (%.0f%%)", comma(n), pct),
+    sprintf("%s (<1%%)", comma(n))
+  )
+}
+
+# Horizontal count bars. Fill follows the value on the pale-mint-to-teal ramp.
+# Labels sit inside an expanded scale so they are not clipped.
+h_count_bars <- function(df, title, subtitle, y_axis, claim, name, height_mm,
+                         sort_by_n = TRUE, pad = 1.30) {
+  df$x <- if (isTRUE(sort_by_n)) reorder(df$label_y, df$n) else df$label_y
+  p <- ggplot(df, aes(x = .data$x, y = .data$n)) +
+    geom_col(aes(fill = .data$n), width = 0.72) +
+    geom_text(
+      aes(label = .data$bar_label),
+      hjust = -0.12, size = txt_mm, colour = "grey20",
+      show.legend = FALSE
+    ) +
+    scale_fill_gradientn(colours = seq_blue, guide = "none") +
+    scale_y_continuous(
+      limits = c(0, max(df$n) * pad),
+      expand = c(0, 0),
+      labels = comma
+    ) +
+    coord_flip() +
+    labs(
+      title = title, subtitle = subtitle,
+      x = NULL, y = y_axis, caption = cap_src
+    ) +
+    theme_readme() +
+    theme(
+      legend.position = "none",
+      plot.margin = margin(6, 14, 8, 6)
+    )
+  save_readme(
+    p, name, claim = claim,
+    width_mm = 183, height_mm = height_mm,
+    panel_type = "bar",
+    mapping = list(x = "x", y = "n")
+  )
+}
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 5 — Waffle: Level-5 substances with a DDD vs without
+# Claim: the share of Level-5 substances that has an assigned DDD.
+# One overall grid. A 14-group waffle does not fit at this width.
+# ═══════════════════════════════════════════════════════════════════
+l5_ddd <- ddd %>%
+  mutate(level = atc_level(atc_code)) %>%
+  filter(level == 5L) %>%
+  group_by(atc_code) %>%
+  summarise(has_ddd = any(!is.na(ddd)), .groups = "drop")
+
+n_substances <- nrow(l5_ddd)
+n_with <- sum(l5_ddd$has_ddd)
+n_without <- n_substances - n_with
+pct_with <- 100 * n_with / n_substances
+
+# 10 x 10 grid: one tile is 1% of Level-5 substances. A tile per substance
+# crowds the last row into the legend.
+n_blue <- as.integer(round(pct_with))
+n_blue <- max(0L, min(100L, n_blue))
+waffle_h <- 125
+waffle_df <- data.frame(
+  i = 0:99,
+  status = rep(c("Has a DDD", "No DDD"), c(n_blue, 100L - n_blue)),
+  stringsAsFactors = FALSE
+) %>%
+  mutate(
+    status = factor(status, levels = c("Has a DDD", "No DDD")),
+    x = (i %% 10L) + 1L,
+    y = (i %/% 10L) + 1L
+  )
+
+p5 <- ggplot(waffle_df, aes(x = x, y = y, fill = status)) +
+  geom_tile(colour = "white", linewidth = 0.12, width = 0.92, height = 0.92) +
+  scale_fill_manual(
+    values = c("Has a DDD" = col_main, "No DDD" = col_neutral),
+    labels = c(
+      "Has a DDD" = sprintf("Has a DDD (%s)", comma(n_with)),
+      "No DDD" = sprintf("No DDD (%s)", comma(n_without))
+    ),
+    name = NULL
+  ) +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_reverse(expand = c(0, 0)) +
+  coord_equal() +
+  guides(fill = guide_legend(
+    nrow = 1, byrow = TRUE,
+    keywidth = unit(4, "mm"), keyheight = unit(3, "mm")
+  )) +
+  labs(
+    title = sprintf("%.1f%% of substances have a DDD", pct_with),
+    subtitle = "Each tile is 1% of Level-5 substances",
+    x = NULL, y = NULL,
+    caption = cap_src
+  ) +
+  theme_readme() +
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title = element_blank(),
+    axis.line = element_blank(),
+    panel.grid = element_blank(),
+    legend.position = "bottom",
+    legend.box.margin = margin(t = 8, b = 2),
+    plot.margin = margin(6, 10, 14, 10)
+  )
+
+r5 <- save_readme(
+  p5, "readme-ddd-waffle",
+  claim = sprintf("%.1f%% of Level-5 substances have an assigned DDD.", pct_with),
+  width_mm = 183, height_mm = waffle_h,
+  panel_type = "heatmap",
+  mapping = list(x = "x", y = "y", fill = "status")
+)
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 6 — Level-2 therapeutic subgroups per anatomical group
+# Claim: the 14 groups do not branch equally.
+# ═══════════════════════════════════════════════════════════════════
+code_counts <- as_code_counts(safe_export("atc_code_counts"))
+if (is.null(code_counts)) {
+  code_counts <- cod %>%
+    mutate(level = atc_level(atc_code), group = substr(atc_code, 1, 1)) %>%
+    filter(level %in% 2:5, group %in% names(grp_names)) %>%
+    count(group, level, name = "n") %>%
+    mutate(group = as.character(group), level = as.integer(level), n = as.integer(n))
+}
+
+l2 <- code_counts %>%
+  filter(level == 2L, group %in% names(grp_names)) %>%
+  mutate(
+    label_y = grp_names[group],
+    bar_label = comma(n)
+  )
+
+r6 <- h_count_bars(
+  l2,
+  title = "The 14 groups do not branch equally",
+  subtitle = "Level-2 therapeutic subgroups in each anatomical group",
+  y_axis = "Therapeutic subgroups",
+  claim = "The 14 anatomical groups do not branch into equally many therapeutic subgroups.",
+  name = "readme-atc-l1l2",
+  height_mm = 125,
+  pad = 1.35
+)
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 7 — Level-5 substance counts by anatomical group
+# Claim: substance counts differ several-fold across the 14 groups.
+# ═══════════════════════════════════════════════════════════════════
+l5_counts <- code_counts %>%
+  filter(level == 5L, group %in% names(grp_names)) %>%
+  mutate(
+    label_y = grp_names[group],
+    bar_label = comma(n)
+  )
+
+r7 <- h_count_bars(
+  l5_counts,
+  title = "Substance counts differ several-fold",
+  subtitle = "Level-5 substances in each anatomical group",
+  y_axis = "Level-5 substances",
+  claim = "Level-5 substance counts differ several-fold across anatomical groups.",
+  name = "readme-atc-substances",
+  height_mm = 125,
+  pad = 1.22
+)
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 8 — DDD unit families
+# Claim: assigned DDDs are concentrated in mass units.
+# ═══════════════════════════════════════════════════════════════════
+unit_counts <- as_unit_counts(safe_export("ddd_unit_counts"))
+if (is.null(unit_counts)) {
+  unit_counts <- ddd %>%
+    mutate(level = atc_level(atc_code)) %>%
+    filter(level == 5L, !is.na(ddd)) %>%
+    mutate(family = unit_family(uom)) %>%
+    count(family, name = "n")
+}
+
+family_levels <- c("Mass", "Unit / IU", "Volume", "mmol", "Other")
+unit_counts <- unit_counts %>%
+  mutate(
+    family = ifelse(family %in% family_levels, family, "Other"),
+    n = as.integer(n)
+  ) %>%
+  group_by(family) %>%
+  summarise(n = sum(n), .groups = "drop") %>%
+  right_join(data.frame(family = family_levels, stringsAsFactors = FALSE), by = "family") %>%
+  mutate(
+    n = coalesce(n, 0L),
+    family = factor(family, levels = family_levels),
+    # First factor level sits at the bottom after coord_flip, so Mass is last.
+    label_y = factor(as.character(family), levels = rev(family_levels)),
+    bar_label = pct_label(n, sum(n))
+  )
+
+mass_pct <- 100 * unit_counts$n[unit_counts$family == "Mass"] / sum(unit_counts$n)
+
+r8 <- h_count_bars(
+  unit_counts,
+  title = sprintf("%.0f%% of assigned DDDs are in mass units", mass_pct),
+  subtitle = "Unit family of each assigned DDD (mg, g, and mcg count as mass)",
+  y_axis = "Assigned DDDs",
+  claim = "Almost all assigned DDDs are expressed in mass units.",
+  name = "readme-ddd-units",
+  height_mm = 100,
+  sort_by_n = FALSE,
+  pad = 1.42
+)
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 9 — How many administration routes a substance has
+# Claim: most substances with a route have one; a minority have several.
+# ═══════════════════════════════════════════════════════════════════
+route_counts <- as_route_counts(safe_export("ddd_route_counts"))
+if (!is.null(route_counts) && "n_routes" %in% names(route_counts)) {
+  route_counts <- route_counts %>%
+    mutate(bin = if_else(n_routes >= 4L, "4+", as.character(n_routes))) %>%
+    group_by(bin) %>%
+    summarise(n = sum(n), .groups = "drop")
+}
+if (is.null(route_counts) || !"bin" %in% names(route_counts)) {
+  route_counts <- ddd %>%
+    mutate(level = atc_level(atc_code)) %>%
+    filter(level == 5L, !is.na(adm_r), adm_r != "", adm_r != "NA") %>%
+    group_by(atc_code) %>%
+    summarise(n_routes = n_distinct(adm_r), .groups = "drop") %>%
+    mutate(bin = if_else(n_routes >= 4L, "4+", as.character(n_routes))) %>%
+    count(bin, name = "n")
+}
+
+route_levels <- c("4+", "3", "2", "1")
+route_df <- route_counts %>%
+  mutate(bin = factor(as.character(bin), levels = route_levels)) %>%
+  complete(bin, fill = list(n = 0L)) %>%
+  mutate(
+    n = as.integer(n),
+    label_y = factor(as.character(bin), levels = route_levels),
+    bar_label = pct_label(n, sum(n))
+  )
+
+one_n <- route_df$n[route_df$label_y == "1"]
+one_pct <- 100 * one_n / sum(route_df$n)
+route_title <- if (one_pct >= 50) {
+  "Most substances have a single route"
+} else {
+  "How many routes does a substance have?"
+}
+
+r9 <- h_count_bars(
+  route_df,
+  title = route_title,
+  subtitle = sprintf(
+    "%.0f%% have one route; the rest have two or more",
+    one_pct
+  ),
+  y_axis = "Substances with a route",
+  claim = "Most substances with an administration route have a single route; a minority have several.",
+  name = "readme-ddd-nroutes",
+  height_mm = 95,
+  sort_by_n = FALSE,
+  pad = 1.38
+)
+
+# ═══════════════════════════════════════════════════════════════════
+# PLOT 10 — Fan-out within each anatomical group
+# Claim: counts rise from level 2 to level 5, and the rise is uneven.
+# Role colour and shape both carry the level, so the series still separate in greyscale.
+# ═══════════════════════════════════════════════════════════════════
+fan <- code_counts %>%
+  filter(level %in% 2:5, group %in% names(grp_names), n > 0) %>%
+  mutate(
+    group_name = grp_names[group],
+    level_name = factor(paste0("Level ", level), levels = paste0("Level ", 2:5))
+  )
+
+l5_order <- fan %>%
+  filter(level == 5L) %>%
+  arrange(n) %>%
+  pull(group_name)
+fan <- fan %>%
+  mutate(group_name = factor(group_name, levels = l5_order)) %>%
+  arrange(group_name, level)
+
+fan_cols <- c(
+  "Level 2" = col_sec,
+  "Level 3" = col_teal,
+  "Level 4" = col_violet,
+  "Level 5" = col_main
+)
+fan_shapes <- c("Level 2" = 1, "Level 3" = 0, "Level 4" = 2, "Level 5" = 16)
+
+p10 <- ggplot(fan, aes(x = n, y = group_name, group = group_name)) +
+  geom_path(colour = col_sec, linewidth = 0.28) +
+  geom_point(
+    aes(colour = level_name, shape = level_name),
+    size = 2.3, stroke = 0.3
+  ) +
+  scale_x_log10(
+    breaks = c(3, 10, 30, 100, 300, 700),
+    labels = comma,
+    limits = c(2.2, 1100),
+    expand = c(0, 0)
+  ) +
+  scale_colour_manual(values = fan_cols, name = NULL, drop = FALSE) +
+  scale_shape_manual(values = fan_shapes, name = NULL, drop = FALSE) +
+  guides(
+    colour = guide_legend(
+      nrow = 1,
+      override.aes = list(size = 2.4, stroke = 0.35, shape = unname(fan_shapes))
+    ),
+    shape = "none"
+  ) +
+  labs(
+    title = "The 14 groups fan out unevenly",
+    subtitle = "Code counts at levels 2–5 (log scale)",
+    x = "Number of codes (log scale)",
+    y = NULL,
+    caption = cap_src
+  ) +
+  theme_readme() +
+  theme(
+    legend.position = "bottom",
+    legend.box.margin = margin(t = 2, b = 1),
+    legend.margin = margin(t = 0, b = 3),
+    axis.title.x = element_text(margin = margin(t = 3, b = 1)),
+    plot.caption = element_text(
+      hjust = 1, colour = "grey50", size = rel(0.8),
+      margin = margin(t = 8)
+    ),
+    panel.grid = element_blank(),
+    plot.margin = margin(6, 12, 8, 6)
+  )
+
+r10 <- save_readme(
+  p10, "readme-atc-fanout",
+  claim = "Within every anatomical group, code counts rise from level 2 to level 5, and the rise is uneven.",
+  width_mm = 183, height_mm = 145,
+  panel_type = "line",
+  mapping = list(x = "n", y = "group_name", colour = "level_name", shape = "level_name")
+)
+
+message(sprintf(
+  "Aggregates: DDD share %.1f%% (%s/%s); L2 %d-%d; L5 %s-%s; mass %.1f%%; one route %.1f%% of %s",
+  pct_with, comma(n_with), comma(n_substances),
+  min(l2$n), max(l2$n),
+  comma(min(l5_counts$n)), comma(max(l5_counts$n)),
+  mass_pct, one_pct, comma(sum(route_df$n))
+))
+
 cat("\nCore README plots (scifig / Nature):\n")
-for (r in list(r1, r2, r3, r4)) {
-  cat(sprintf("  %s\n", r$verdict))
+for (r in list(r1, r2, r3, r4, r5, r6, r7, r8, r9, r10)) {
+  cat(sprintf("  %s  %s\n", r$verdict, basename(r$files[1])))
 }
 cat("PNG written under man/figures/; QA receipts under _scifig_tmp/readme_plots/\n")

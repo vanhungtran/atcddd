@@ -6,16 +6,31 @@ Find ATC codes from drug names, synonyms, and free text
 
 - [`search_drug()`](https://vanhungtran.github.io/atcddd/reference/search_drug.md)
   : Search for drugs by name in the ATC database
+
 - [`fuzzy_match_drug()`](https://vanhungtran.github.io/atcddd/reference/fuzzy_match_drug.md)
   : Fuzzy-match a drug name to ATC codes
+
 - [`resolve_atc()`](https://vanhungtran.github.io/atcddd/reference/resolve_atc.md)
   : Resolve a drug name to its ATC code with hybrid local/live lookup
+
 - [`resolve_batch()`](https://vanhungtran.github.io/atcddd/reference/resolve_batch.md)
   : Resolve multiple drug names at once
+
+- [`atc_resolve_view()`](https://vanhungtran.github.io/atcddd/reference/atc_resolve_view.md)
+  :
+
+  Compact, coding-oriented views of
+  [`resolve_atc()`](https://vanhungtran.github.io/atcddd/reference/resolve_atc.md)
+  results
+
 - [`atc_add_synonym()`](https://vanhungtran.github.io/atcddd/reference/atc_add_synonym.md)
   : Add a drug name synonym to the lookup table
+
 - [`atc_from_text()`](https://vanhungtran.github.io/atcddd/reference/atc_from_text.md)
   : Extract drug names from free-text clinical notes
+
+- [`preprocess_drug_name()`](https://vanhungtran.github.io/atcddd/reference/preprocess_drug_name.md)
+  : Preprocess a Drug Name for Matching
 
 ## DDD Computation
 
@@ -28,7 +43,14 @@ Compute Defined Daily Doses from prescription records
 - [`ddd_availability()`](https://vanhungtran.github.io/atcddd/reference/ddd_availability.md)
   : Summary of DDD coverage by anatomical group
 - [`ddd_route_comparison()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_comparison.md)
-  : Compare DDD values for a drug across administration routes
+  : Compare DDD values for one or more drugs across administration
+  routes
+- [`ddd_route_counts()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_counts.md)
+  : Count substances with a DDD by anatomical group and route
+- [`ddd_unit_counts()`](https://vanhungtran.github.io/atcddd/reference/ddd_unit_counts.md)
+  : Count DDD entries and substances by unit family
+- [`atc_code_counts()`](https://vanhungtran.github.io/atcddd/reference/atc_code_counts.md)
+  : Count ATC codes by hierarchy level
 
 ## Offline Hierarchy
 
@@ -59,6 +81,8 @@ Retrieve live data from the WHO ATC/DDD Index
 
 - [`atc_crawl()`](https://vanhungtran.github.io/atcddd/reference/atc_crawl.md)
   : Crawl the WHO ATC/DDD Index
+- [`atc_download()`](https://vanhungtran.github.io/atcddd/reference/atc_download.md)
+  : Download the WHO ATC/DDD Index to Your Local Cache
 - [`get_atc_data()`](https://vanhungtran.github.io/atcddd/reference/get_atc_data.md)
   : Get ATC Classification Data from WHO Database
 - [`get_atc_hierarchy()`](https://vanhungtran.github.io/atcddd/reference/get_atc_hierarchy.md)
@@ -77,4 +101,6 @@ Export and verify your data
 - [`atc_write_manifest()`](https://vanhungtran.github.io/atcddd/reference/atc_write_manifest.md)
   : Write a Checksum Manifest CSV File
 - [`atc_load_db()`](https://vanhungtran.github.io/atcddd/reference/atc_load_db.md)
-  : Load the bundled WHO ATC database into memory
+  : Load Cached WHO ATC/DDD Data into Memory
+- [`atc_load_common_names()`](https://vanhungtran.github.io/atcddd/reference/atc_load_common_names.md)
+  : Load the Common-Name Regex Lexicon

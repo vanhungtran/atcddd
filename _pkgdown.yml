@@ -34,6 +34,9 @@ reference:
   - compute_did
   - ddd_availability
   - ddd_route_comparison
+  - ddd_route_counts
+  - ddd_unit_counts
+  - atc_code_counts
 
 - title: Offline Hierarchy
   desc: Navigate the ATC classification tree without internet

@@ -62,7 +62,7 @@ get_atc_hierarchy("N02A")
 
 # Get complete nervous system tree (may take time)
 get_atc_hierarchy("N", max_levels = 5)
-#> # A tibble: 924 × 8
+#> # A tibble: 932 × 8
 #>    atc_code level parent_code has_children ddd   uom   adm_r note 
 #>    <chr>    <int> <chr>       <lgl>        <chr> <chr> <chr> <chr>
 #>  1 N01          2 N           TRUE         NA    NA    NA    NA   
@@ -75,6 +75,6 @@ get_atc_hierarchy("N", max_levels = 5)
 #>  8 N01AB02      5 N01AB       FALSE        NA    NA    NA    NA   
 #>  9 N01AB04      5 N01AB       FALSE        NA    NA    NA    NA   
 #> 10 N01AB05      5 N01AB       FALSE        NA    NA    NA    NA   
-#> # ℹ 914 more rows
+#> # ℹ 922 more rows
 # }
 ```

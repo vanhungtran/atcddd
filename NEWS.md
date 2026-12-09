@@ -2,9 +2,13 @@
 
 ## Changes
 
-- README, network, and overview figures restyled to a Nature-style house
-  palette (role-named colours, white panel, L-shaped axes). Plot generators
-  read `SCIFIG_SKILL` / `SCIFIG_PYTHON` from the environment.
+- `ddd_route_comparison()` accepts several Level 4 or 5 codes and returns
+  one table, ordered by code and route. `ddd_route_counts()`,
+  `atc_code_counts()`, and `ddd_unit_counts()` summarise administration
+  routes, hierarchy levels, and DDD unit families.
+- README and vignette figures use the NPG palette (teal, coral, sky, peach,
+  navy), with white panels and L-shaped axes. Plot generators read
+  `SCIFIG_SKILL` / `SCIFIG_PYTHON` from the environment.
 - Overview vignette (`vignettes/atcddd-overview.Rmd`) walks through each
   exported function with runnable synthetic-data examples, following the
   architecture figure stages (download, validate, resolve, hierarchy, DDD/DID,
@@ -63,7 +67,7 @@
 
 ## Package structure
 
-- 30 exported functions across 14 R source files.
+- 32 exported functions across 16 R source files.
 - Three-layer architecture: HTTP retrieval (httr2) → parsing (rvest) → offline
   search, resolution, and computation (dplyr/tidyr).
 - Two-layer caching: filesystem cache for raw HTTP responses (memoise), in-memory

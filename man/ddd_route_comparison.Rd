@@ -2,13 +2,13 @@
 % Please edit documentation in R/compute.R
 \name{ddd_route_comparison}
 \alias{ddd_route_comparison}
-\title{Compare DDD values for a drug across administration routes}
+\title{Compare DDD values for one or more drugs across administration routes}
 \usage{
 ddd_route_comparison(atc_code, data = NULL)
 }
 \arguments{
-\item{atc_code}{A single ATC code (character string, e.g.
-\code{"N02BE01"} for paracetamol).}
+\item{atc_code}{Character vector of ATC codes (Level 4 or 5), for example
+\code{"N02BE01"} or \code{c("N02BE01", "N02BE")}.}
 
 \item{data}{Optional pre-loaded DDD data frame. If \code{NULL}, the
 cached database is loaded automatically.}
@@ -23,24 +23,38 @@ A \link[tibble]{tibble} with columns:
 \item{\code{adm_r}}{The administration route.}
 \item{\code{note}}{Additional notes.}
 }
-If no DDD entries are found, a message is printed and a 0-row tibble is
-returned invisibly.
+Codes that are not in the DDD table are omitted. A single code with no
+DDD entries emits a message and returns a 0-column tibble. A longer
+vector in which none of the codes have DDD entries returns a 0-row
+tibble with the columns above. If any code is not Level 4 or 5, the
+call stops.
 }
 \description{
-Displays the Defined Daily Dose (DDD) values for a single drug across all
-available administration routes in the WHO DDD Index. This is useful for
-understanding how DDDs differ by route of administration.
+Returns the Defined Daily Dose (DDD) rows for one or more Level 4 or
+Level 5 ATC codes. One code and several codes use the same columns.
+Rows are ordered by \code{atc_code}, then \code{adm_r}, with missing
+routes last.
 }
 \examples{
-\donttest{
-# Paracetamol — compare oral, parenteral, rectal DDDs
-ddd_route_comparison("N02BE01")
+ddd_route_comparison(
+  c("X01AA01", "X01AA02"),
+  data = data.frame(
+    atc_code = c("X01AA01", "X01AA01", "X01AA02"),
+    atc_name = c("testolone", "testolone", "fictimab"),
+    ddd = c(1, 0.5, 10),
+    uom = c("g", "g", "mg"),
+    adm_r = c("O", "P", "O"),
+    note = ""
+  )
+)
 
-# Estradiol — multiple routes with differing DDDs
-ddd_route_comparison("G03CA03")
+\donttest{
+ddd_route_comparison("N02BE01")
+ddd_route_comparison(c("N02BE01", "G03CA03"))
 }
 
 }
 \seealso{
-\code{\link{compute_ddd}} for DDD computation.
+\code{\link{compute_ddd}} for DDD computation,
+\code{\link{ddd_route_counts}} for substance counts by route.
 }

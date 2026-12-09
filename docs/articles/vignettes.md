@@ -6,7 +6,7 @@ atcddd
 
 WHO ATC/DDD Drug Classification Toolkit · v0.2.0
 
-[WHO ATC/DDD Index](https://www.whocc.no/atc_ddd_index/)\
+[WHO ATC/DDD Index](https://atcddd.fhi.no/atc_ddd_index/)  
 Pharmacoepidemiology · Drug Utilisation Research
 
 ↑
@@ -65,7 +65,6 @@ different strengths and package sizes.
 ### Loading the Package
 
 ``` r
-
 library(atcddd)
 library(dplyr)
 library(ggplot2)
@@ -78,7 +77,6 @@ The ATC system starts with 14 single-letter groups. Use
 to list them:
 
 ``` r
-
 roots <- atc_roots_default()
 roots
 #>  [1] "A" "B" "C" "D" "G" "H" "J" "L" "M" "N" "P" "R" "S" "V"
@@ -90,7 +88,6 @@ roots
 checks whether a string conforms to the official ATC format:
 
 ``` r
-
 # Valid codes at each level
 is_valid_atc_code("N")          # Level 1 — TRUE
 #> [1] TRUE
@@ -121,7 +118,6 @@ The
 function provides a clean interface to the WHO database:
 
 ``` r
-
 # Get full data for aspirin
 aspirin <- get_atc_data("N02BA01")
 aspirin
@@ -142,7 +138,6 @@ For more control, use
 directly:
 
 ``` r
-
 # Crawl dermatological drugs (ATC group D)
 res <- atc_crawl(
   roots     = "D",
@@ -170,7 +165,6 @@ The
 function returns the full parent-child tree:
 
 ``` r
-
 # Get complete hierarchy under analgesics (N02)
 tree <- get_atc_hierarchy("N02")
 
@@ -196,7 +190,6 @@ not assign DDDs to several categories of medicines. Understanding *why*
 prevents false conclusions when NA values appear in your data.
 
 ``` r
-
 # Systemic antibiotics — most WILL have DDD values
 abx <- atc_crawl(roots = "J01AA", rate = 0.5, max_codes = 30)
 cat("Systemic antibiotics with DDD:",
@@ -224,18 +217,16 @@ cat("Topical dermatologicals with DDD:",
 ### Save to CSV
 
 ``` r
-
 res <- atc_crawl(roots = "D", max_codes = 50)
 paths <- atc_write_csv(res, dir = "output", stamp = TRUE)
 # Creates:
-#   output/WHO_ATC_codes_2025-07-14.csv
-#   output/WHO_ATC_DDD_2025-07-14.csv
+#   output/WHO_ATC_codes_2026-12-08.csv
+#   output/WHO_ATC_DDD_2026-12-08.csv
 ```
 
 ### Generate Reproducibility Manifests
 
 ``` r
-
 # Each manifest includes SHA256 checksums for every file
 atc_write_manifest(paths)
 # Creates: output/MANIFEST.csv
@@ -248,20 +239,23 @@ analysis used — critical for reproducible pharmacoepidemiology.
 
 ## Offline Data Access
 
-The package bundles WHO ATC/DDD snapshot data that can be loaded without
-an internet connection:
+Download the WHO ATC/DDD Index once, then load from cache for offline
+use:
 
 ``` r
+library(atcddd)
 
-# Paths to bundled CSV data
-codes_path <- system.file("extdata", "WHO_ATC_codes_2026-07-14.csv",
-                          package = "atcddd")
-ddd_path   <- system.file("extdata", "WHO_ATC_DDD_2026-07-14.csv",
-                          package = "atcddd")
-
-# Load into R
-atc_codes <- readr::read_csv(codes_path, show_col_types = FALSE)
-atc_ddd   <- readr::read_csv(ddd_path, show_col_types = FALSE)
+# Download data if not already cached
+tryCatch(
+  atc_load_db(),
+  error = function(e) {
+    message("Downloading WHO ATC/DDD Index (one-time setup)...")
+    atc_download()
+  }
+)
+db <- atc_load_db()
+atc_codes <- db$codes
+atc_ddd   <- db$ddd
 
 # Quick look
 cat(sprintf("ATC codes table: %d rows\n", nrow(atc_codes)))
@@ -270,52 +264,51 @@ cat(sprintf("ATC DDD table:   %d rows\n", nrow(atc_ddd)))
 #> ATC DDD table:   6218 rows
 
 head(atc_codes, 5)
-#> # A tibble: 5 × 2
-#>   atc_code atc_name                   
-#>   <chr>    <chr>                      
-#> 1 A01      STOMATOLOGICAL PREPARATIONS
-#> 2 A01A     STOMATOLOGICAL PREPARATIONS
-#> 3 A01AA    Caries prophylactic agents 
-#> 4 A01AA01  sodium fluoride            
-#> 5 A01AA02  sodium monofluorophosphate
+#> # A tibble: 5 × 5
+#>   atc_code atc_name                    atc_name_lower       atc_name_clean level
+#>   <chr>    <chr>                       <chr>                <chr>          <int>
+#> 1 A01      STOMATOLOGICAL PREPARATIONS stomatological prep… stomatologica…     2
+#> 2 A01A     STOMATOLOGICAL PREPARATIONS stomatological prep… stomatologica…     3
+#> 3 A01AA    Caries prophylactic agents  caries prophylactic… caries prophy…     4
+#> 4 A01AA01  sodium fluoride             sodium fluoride      sodium fluori…     5
+#> 5 A01AA02  sodium monofluorophosphate  sodium monofluoroph… sodium monofl…     5
 ```
 
 ### Search Drug Names Offline
 
 ``` r
-
 # Find all codes containing "paracetamol"
 atc_codes %>%
   filter(grepl("paracetamol", atc_name, ignore.case = TRUE))
-#> # A tibble: 8 × 2
-#>   atc_code atc_name                                     
-#>   <chr>    <chr>                                        
-#> 1 N02AJ01  dihydrocodeine and paracetamol               
-#> 2 N02AJ06  codeine and paracetamol                      
-#> 3 N02AJ13  tramadol and paracetamol                     
-#> 4 N02AJ17  oxycodone and paracetamol                    
-#> 5 N02AJ22  hydrocodone and paracetamol                  
-#> 6 N02BE01  paracetamol                                  
-#> 7 N02BE51  paracetamol, combinations excl. psycholeptics
-#> 8 N02BE71  paracetamol, combinations with psycholeptics
+#> # A tibble: 8 × 5
+#>   atc_code atc_name                          atc_name_lower atc_name_clean level
+#>   <chr>    <chr>                             <chr>          <chr>          <int>
+#> 1 N02AJ01  dihydrocodeine and paracetamol    dihydrocodein… dihydrocodein…     5
+#> 2 N02AJ06  codeine and paracetamol           codeine and p… codeine and p…     5
+#> 3 N02AJ13  tramadol and paracetamol          tramadol and … tramadol and …     5
+#> 4 N02AJ17  oxycodone and paracetamol         oxycodone and… oxycodone and…     5
+#> 5 N02AJ22  hydrocodone and paracetamol       hydrocodone a… hydrocodone a…     5
+#> 6 N02BE01  paracetamol                       paracetamol    paracetamol        5
+#> 7 N02BE51  paracetamol, combinations excl. … paracetamol, … paracetamol, …     5
+#> 8 N02BE71  paracetamol, combinations with p… paracetamol, … paracetamol, …     5
 
 # Find all Level 2 therapeutic subgroups
 atc_codes %>%
   filter(nchar(atc_code) == 3) %>%
   head(10)
-#> # A tibble: 10 × 2
-#>    atc_code atc_name                                                        
-#>    <chr>    <chr>                                                           
-#>  1 A01      STOMATOLOGICAL PREPARATIONS                                     
-#>  2 A02      DRUGS FOR ACID RELATED DISORDERS                                
-#>  3 A03      DRUGS FOR FUNCTIONAL GASTROINTESTINAL DISORDERS                 
-#>  4 A04      ANTIEMETICS AND ANTINAUSEANTS                                   
-#>  5 A05      BILE AND LIVER THERAPY                                          
-#>  6 A06      DRUGS FOR CONSTIPATION                                          
-#>  7 A07      ANTIDIARRHEALS, INTESTINAL ANTIINFLAMMATORY/ANTIINFECTIVE AGENTS
-#>  8 A08      ANTIOBESITY PREPARATIONS, EXCL. DIET PRODUCTS                   
-#>  9 A09      DIGESTIVES, INCL. ENZYMES                                       
-#> 10 A10      DRUGS USED IN DIABETES
+#> # A tibble: 10 × 5
+#>    atc_code atc_name                         atc_name_lower atc_name_clean level
+#>    <chr>    <chr>                            <chr>          <chr>          <int>
+#>  1 A01      STOMATOLOGICAL PREPARATIONS      stomatologica… stomatologica…     2
+#>  2 A02      DRUGS FOR ACID RELATED DISORDERS drugs for aci… drugs for aci…     2
+#>  3 A03      DRUGS FOR FUNCTIONAL GASTROINTE… drugs for fun… drugs for fun…     2
+#>  4 A04      ANTIEMETICS AND ANTINAUSEANTS    antiemetics a… antiemetics a…     2
+#>  5 A05      BILE AND LIVER THERAPY           bile and live… bile and live…     2
+#>  6 A06      DRUGS FOR CONSTIPATION           drugs for con… drugs for con…     2
+#>  7 A07      ANTIDIARRHEALS, INTESTINAL ANTI… antidiarrheal… antidiarrheal…     2
+#>  8 A08      ANTIOBESITY PREPARATIONS, EXCL.… antiobesity p… antiobesity p…     2
+#>  9 A09      DIGESTIVES, INCL. ENZYMES        digestives, i… digestives, i…     2
+#> 10 A10      DRUGS USED IN DIABETES           drugs used in… drugs used in…     2
 ```
 
 ------------------------------------------------------------------------
@@ -323,7 +316,6 @@ atc_codes %>%
 ## Analysis Example: DDD Availability by Route
 
 ``` r
-
 # Analyse DDD patterns across administration routes
 atc_ddd %>%
   filter(!is.na(adm_r) & adm_r != "NA" & adm_r != "") %>%
@@ -350,7 +342,6 @@ atc_ddd %>%
 ## Analysis Example: Hierarchy Distribution
 
 ``` r
-
 # Classify codes by level
 atc_codes %>%
   mutate(
@@ -372,22 +363,27 @@ atc_codes %>%
     "Level 5\n(Substance)"
   ))) %>%
   ggplot(aes(x = level, y = n, fill = level)) +
-  geom_col(width = 0.7, alpha = 0.9) +
+  geom_col(width = 0.7) +
   geom_text(aes(label = scales::comma(n)), vjust = -0.5, size = 3.5) +
-  scale_fill_brewer(palette = "Set2") +
+  scale_fill_manual(values = c(
+    "#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"
+  )) +
   labs(
     title    = "Distribution of ATC Codes by Hierarchy Level",
-    subtitle = paste("Bundled WHO data snapshot:", nrow(atc_codes), "total codes"),
+    subtitle = paste("Cached WHO data snapshot:", nrow(atc_codes), "total codes"),
     x        = NULL,
     y        = "Number of Codes",
     caption  = "Source: WHO ATC/DDD Index"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
     legend.position = "none",
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title      = element_text(face = "bold", hjust = 0.5),
     plot.subtitle   = element_text(hjust = 0.5, color = "grey40"),
-    panel.grid.major.x = element_blank()
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 
@@ -406,7 +402,6 @@ chemical entities.
 Always use appropriate delays to respect WHO server resources:
 
 ``` r
-
 # Conservative: 1 request per second
 atc_crawl(rate = 1.0)
 
@@ -420,7 +415,6 @@ The package caches HTTP responses automatically via **memoise**.
 Repeated requests for the same URL return cached data instantly:
 
 ``` r
-
 # First run: fetches from WHO (slow)
 res1 <- atc_crawl(roots = "D", max_codes = 20)
 
@@ -437,7 +431,6 @@ For any published analysis, generate a checksum manifest so reviewers
 can verify your data:
 
 ``` r
-
 res   <- atc_crawl(roots = c("C", "N"))
 paths <- atc_write_csv(res, dir = "data", stamp = TRUE)
 atc_write_manifest(paths)
@@ -451,7 +444,7 @@ atc_write_manifest(paths)
 |----|----|----|
 | Many `NA` in DDD column | Expected for topicals, combinations, ophthalmics, otics | See *Understanding DDD Data Quality* above |
 | Slow crawling | Server latency or low `rate` value | Increase `rate` to 0.5–1.0; use `max_codes` for testing |
-| HTTP errors | WHO website down or network issue | Check <https://www.whocc.no/atc_ddd_index/> |
+| HTTP errors | WHO website down or network issue | Check <https://atcddd.fhi.no/atc_ddd_index/> |
 | Out of memory | Full crawl too large | Crawl one group at a time with `max_codes` |
 
 ------------------------------------------------------------------------
@@ -468,21 +461,18 @@ atc_write_manifest(paths)
 ## Session Information
 
 ``` r
-
 sessionInfo()
-#> R version 4.5.0 (2025-04-11 ucrt)
+#> R version 4.6.1 (2026-06-24 ucrt)
 #> Platform: x86_64-w64-mingw32/x64
-#> Running under: Windows 11 x64 (build 26200)
+#> Running under: Windows 11 x64 (build 26300)
 #> 
 #> Matrix products: default
 #>   LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] LC_COLLATE=English_United States.utf8 
-#> [2] LC_CTYPE=English_United States.utf8   
-#> [3] LC_MONETARY=English_United States.utf8
-#> [4] LC_NUMERIC=C                          
-#> [5] LC_TIME=English_United States.utf8    
+#> [1] LC_COLLATE=English_Switzerland.utf8  LC_CTYPE=English_Switzerland.utf8   
+#> [3] LC_MONETARY=English_Switzerland.utf8 LC_NUMERIC=C                        
+#> [5] LC_TIME=English_Switzerland.utf8    
 #> 
 #> time zone: Europe/Zurich
 #> tzcode source: internal
@@ -494,18 +484,18 @@ sessionInfo()
 #> [1] ggplot2_4.0.3 dplyr_1.2.1   atcddd_0.2.0 
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] sass_0.4.10        utf8_1.2.6         generics_0.1.4     hms_1.1.4         
-#>  [5] digest_0.6.39      magrittr_2.0.5     evaluate_1.0.5     grid_4.5.0        
-#>  [9] RColorBrewer_1.1-3 fastmap_1.2.0      jsonlite_2.0.0     scales_1.4.0      
-#> [13] textshaping_1.0.5  jquerylib_0.1.4    cli_3.6.5          rlang_1.2.0       
-#> [17] crayon_1.5.3       bit64_4.8.0        withr_3.0.2        cachem_1.1.0      
-#> [21] yaml_2.3.12        otel_0.2.0         tools_4.5.0        parallel_4.5.0    
-#> [25] tzdb_0.5.0         memoise_2.0.1      vctrs_0.7.3        R6_2.6.1          
-#> [29] lifecycle_1.0.5    fs_2.1.0           htmlwidgets_1.6.4  bit_4.6.0         
-#> [33] vroom_1.7.1        ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3        
-#> [37] pkgdown_2.2.0      pillar_1.11.1      bslib_0.10.0       gtable_0.3.6      
-#> [41] glue_1.8.1         systemfonts_1.3.2  xfun_0.57          tibble_3.3.1      
-#> [45] tidyselect_1.2.1   knitr_1.51         dichromat_2.0-0.1  farver_2.1.2      
-#> [49] htmltools_0.5.9    rmarkdown_2.31     labeling_0.4.3     readr_2.2.0       
-#> [53] compiler_4.5.0     S7_0.2.2
+#>  [1] utf8_1.2.6         rappdirs_0.3.4     sass_0.4.10        generics_0.1.4    
+#>  [5] stringi_1.8.9      hms_1.1.4          digest_0.6.39      magrittr_2.0.5    
+#>  [9] evaluate_1.0.5     grid_4.6.1         RColorBrewer_1.1-3 fastmap_1.2.0     
+#> [13] jsonlite_2.0.0     scales_1.4.0       textshaping_1.0.5  jquerylib_0.1.4   
+#> [17] cli_3.6.6          rlang_1.3.0        crayon_1.5.3       bit64_4.8.4       
+#> [21] withr_3.0.3        cachem_1.1.0       yaml_2.3.12        otel_0.2.0        
+#> [25] tools_4.6.1        parallel_4.6.1     tzdb_0.5.0         memoise_2.0.1     
+#> [29] vctrs_0.7.3        R6_2.6.1           lifecycle_1.0.5    stringr_1.6.0     
+#> [33] fs_2.1.0           htmlwidgets_1.6.4  bit_4.6.0          vroom_1.7.1       
+#> [37] ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3         pkgdown_2.2.1     
+#> [41] pillar_1.11.1      bslib_0.12.0       gtable_0.3.6       glue_1.8.1        
+#> [45] systemfonts_1.3.2  xfun_0.60          tibble_3.3.1       tidyselect_1.2.1  
+#> [49] knitr_1.51         farver_2.1.2       htmltools_0.5.9    labeling_0.4.3    
+#> [53] rmarkdown_2.31     readr_2.2.0        compiler_4.6.1     S7_0.2.2
 ```

@@ -16,7 +16,7 @@ ddd_availability(data = NULL)
 
   Optional pre-loaded DDD data frame (from
   [`atc_load_db`](https://vanhungtran.github.io/atcddd/reference/atc_load_db.md)
-  or a custom source). If `NULL`, the bundled database is loaded
+  or a custom source). If `NULL`, the cached database is loaded
   automatically.
 
 ## Value
@@ -50,7 +50,13 @@ columns:
 [`compute_ddd`](https://vanhungtran.github.io/atcddd/reference/compute_ddd.md)
 for DDD computation,
 [`compute_did`](https://vanhungtran.github.io/atcddd/reference/compute_did.md)
-for DID calculation.
+for DID calculation,
+[`ddd_route_counts`](https://vanhungtran.github.io/atcddd/reference/ddd_route_counts.md)
+for substances by route,
+[`ddd_unit_counts`](https://vanhungtran.github.io/atcddd/reference/ddd_unit_counts.md)
+for DDD unit families,
+[`atc_code_counts`](https://vanhungtran.github.io/atcddd/reference/atc_code_counts.md)
+for codes by hierarchy level.
 
 ## Examples
 

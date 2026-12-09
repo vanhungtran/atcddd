@@ -21,7 +21,7 @@ get_atc_data(
 ## Source
 
 WHO Collaborating Centre for Drug Statistics Methodology:
-<https://www.whocc.no/atc_ddd_index/>
+<https://atcddd.fhi.no/atc_ddd_index/>
 
 ## Arguments
 

@@ -2,7 +2,7 @@
 
 Returns all ATC codes that are immediate children of the given parent
 code. This works offline using any data frame of ATC codes (such as the
-bundled WHO snapshot) — no internet connection is required.
+cached WHO data) — no internet connection is required.
 
 The parent-child relationship follows the natural ATC hierarchy:
 
@@ -27,8 +27,9 @@ atc_children(code, data)
 - data:
 
   Data frame containing at least an `atc_code` column (e.g. from the
-  bundled WHO CSV or the output of
-  [`atc_crawl()`](https://vanhungtran.github.io/atcddd/reference/atc_crawl.md)).
+  output of
+  [`atc_crawl()`](https://vanhungtran.github.io/atcddd/reference/atc_crawl.md)
+  or the cached CSVs).
 
 ## Value
 
@@ -44,17 +45,21 @@ leaf or not found.
 ## Examples
 
 ``` r
-# Use the bundled WHO snapshot
-data_path <- system.file("extdata", "WHO_ATC_codes_2026-07-14.csv",
-                          package = "atcddd")
-codes <- readr::read_csv(data_path, show_col_types = FALSE)
+# \donttest{
+# First download the WHO data, then load it
+atc_download(roots = "N")
+#> ℹ ATC/DDD data already cached in
+#>   C:\Users\lucas\AppData\Local/atcddd/atcddd/Cache.
+#> ℹ Use `atc_download(refresh = TRUE)` to re-download.
+#> ℹ Existing cache files are kept until a new download succeeds.
+db <- atc_load_db()
 
-# Direct children of statins (C10AA)
-atc_children("C10AA", codes)
-#> [1] "C10AA01" "C10AA02" "C10AA03" "C10AA04" "C10AA05" "C10AA06" "C10AA07"
-#> [8] "C10AA08"
+# Direct children of analgesics (N02)
+atc_children("N02", db$codes)
+#> [1] "N02A" "N02B" "N02C"
 
 # Direct children of the nervous system group
-atc_children("N", codes)
+atc_children("N", db$codes)
 #> [1] "N01" "N02" "N03" "N04" "N05" "N06" "N07"
+# }
 ```

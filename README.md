@@ -129,6 +129,8 @@ The WHO ATC classification organises every drug into a 5-level tree, from broad 
 
 ### Which drugs actually have DDDs?
 
+39.2% of Level-5 substances have an assigned DDD. Each tile is 1% of those substances.
+
 ![DDD Waffle](man/figures/readme-ddd-waffle.png)
 
 ### How the ATC tree fans out
@@ -137,11 +139,37 @@ The WHO ATC classification organises every drug into a 5-level tree, from broad 
 
 ### ATC Level 1 → Level 2: anatomical to therapeutic
 
+The 14 anatomical groups do not branch equally: Level-2 subgroups range from 3 to 16.
+
 ![ATC L1L2](man/figures/readme-atc-l1l2.png)
+
+### How many substances sit in each group?
+
+Level-5 substance counts range from 92 in the hormonal group to 706 in the alimentary tract.
+
+![ATC Substances](man/figures/readme-atc-substances.png)
 
 ### DDD coverage × route, across all drug classes
 
 ![DDD Heatmap](man/figures/readme-ddd-heatmap-v2.png)
+
+### Which unit is a DDD written in?
+
+96% of assigned DDDs use a mass unit (mg, g, or mcg).
+
+![DDD units](man/figures/readme-ddd-units.png)
+
+### How many routes does a substance have?
+
+81% of substances with an administration route have only one, and the rest have two or more.
+
+![Route counts](man/figures/readme-ddd-nroutes.png)
+
+### How does each anatomical group fan out?
+
+Code counts rise from level 2 to level 5 in every anatomical group, and that rise is uneven.
+
+![ATC Fanout](man/figures/readme-atc-fanout.png)
 
 ### The ATC hierarchy as a network
 
@@ -152,7 +180,7 @@ Every ATC code is a node in a beautiful bipartite tree — from 14 anatomical ro
 | 🧬 Hierarchy Fan-out | 📊 Level 1 → Level 2 Distribution |
 |:---:|:---:|
 | ![ATC Fanout](man/figures/readme-atc-fanout.png) | ![ATC Treemap](man/figures/readme-atc-treemap.png) |
-| All 5 levels: Anatomical → Substance | 14 groups branch into therapeutic subgroups |
+| Levels 2–5 within each anatomical group | 14 groups branch into therapeutic subgroups |
 
 | 💊 Substances per Group | 🔬 Cardiovascular System (igraph) |
 |:---:|:---:|
@@ -210,6 +238,9 @@ resolve_batch(c("aspirin", "lipitor", "metformin"), source = "local")
 | `compute_did()` | DDDs per 1000 inhabitants per day (DID) |
 | `ddd_availability()` | Which groups have DDDs assigned |
 | `ddd_route_comparison("N02BE01")` | Compare DDDs across administration routes |
+| `ddd_route_counts()` | Substances by anatomical group and route |
+| `ddd_unit_counts()` | DDD rows and substances by unit family |
+| `atc_code_counts()` | How many codes sit at each ATC level |
 
 ```r
 prescriptions <- data.frame(

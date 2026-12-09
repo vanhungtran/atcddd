@@ -155,9 +155,8 @@ atc_ddd %>%
   ggplot(aes(x = reorder(anatomical_group, pct), y = pct, fill = pct)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = paste0(pct, "%")), hjust = -0.2, size = 3.5) +
-  # scifig sequential: pale → blue_secondary → blue_main
   scale_fill_gradientn(
-    colours = c("#E8F0F8", "#3775BA", "#0F4D92"),
+    colours = c("#E7F6F2", "#91D1C2", "#00A087"),
     guide = "none"
   ) +
   coord_flip(ylim = c(0, 100)) +

@@ -52,24 +52,77 @@
   ddd
 }
 
+#' Load the ATC codes table from memory or the user cache
+#'
+#' @param data Optional data frame. If supplied, it must contain
+#'   \code{atc_code}. If \code{NULL}, use the codes table already cached by
+#'   \code{\link{atc_load_db}}, or read \code{WHO_ATC_codes.csv} from
+#'   \code{\link{atc_cache_dir}} and cache it.
+#' @return A data frame of ATC codes.
+#' @keywords internal
+.load_codes_data <- function(data = NULL) {
+  if (!is.null(data)) {
+    if (!is.data.frame(data) || !"atc_code" %in% names(data)) {
+      cli::cli_abort(
+        "{.arg data} must be a data frame with a column named {.field atc_code}."
+      )
+    }
+    return(data)
+  }
+
+  if (!is.null(.atc_search_env$codes)) {
+    return(.atc_search_env$codes)
+  }
+
+  codes_path <- file.path(atc_cache_dir(), "WHO_ATC_codes.csv")
+  if (!file.exists(codes_path)) {
+    cli::cli_abort(c(
+      "x" = "No cached ATC code table found at {.path {codes_path}}.",
+      "i" = "The {.pkg atcddd} package does not ship with WHO data.",
+      "i" = "Run {.fun atc_download} first to retrieve the current",
+      "    WHO ATC/DDD Index to your local cache."
+    ))
+  }
+
+  codes <- readr::read_csv(codes_path, show_col_types = FALSE, progress = FALSE)
+  if (!"atc_code" %in% names(codes)) {
+    cli::cli_abort(
+      "Cached file {.path {codes_path}} must contain a column named {.field atc_code}."
+    )
+  }
+  # Same columns atc_load_db() stores, so a later search can reuse this cache.
+  if ("atc_name" %in% names(codes)) {
+    codes <- codes |>
+      dplyr::mutate(
+        atc_name_lower = tolower(.data$atc_name),
+        atc_name_clean = stringr::str_squish(tolower(.data$atc_name)),
+        level = atc_level(.data$atc_code)
+      )
+  }
+
+  .atc_search_env$codes <- codes
+  codes
+}
+
 #' Classify a unit into a conversion family
 #'
-#' @param unit Character unit string (e.g. \code{"mg"}, \code{"MU"}).
-#' @return Character string naming the family (\code{"mass"}, \code{"unit"},
-#'   \code{"volume"}, \code{"mmol"}, \code{"lsu"}, \code{"tablet"}) or
-#'   \code{NA_character_} if unrecognised.
+#' @param unit Character vector of unit strings (e.g. \code{"mg"}, \code{"MU"}).
+#' @return Character vector the same length as \code{unit}. Family names are
+#'   \code{"mass"}, \code{"unit"}, \code{"volume"}, \code{"mmol"},
+#'   \code{"lsu"}, or \code{"tablet"}. Unrecognised units, including
+#'   \code{NA}, are \code{NA_character_}.
 #' @keywords internal
 .ddd_unit_family <- function(unit) {
   u <- tolower(unit)
-
-  if (u %in% c("g", "mg", "mcg"))            return("mass")
-  if (u %in% c("u", "tu", "mu"))             return("unit")
-  if (u == "ml")                              return("volume")
-  if (u == "mmol")                            return("mmol")
-  if (u == "lsu")                             return("lsu")
-  if (u == "tablet")                          return("tablet")
-
-  NA_character_
+  out <- rep(NA_character_, length(u))
+  out[u %in% c("g", "mg", "mcg")] <- "mass"
+  out[u %in% c("u", "tu", "mu")] <- "unit"
+  known <- !is.na(u)
+  out[known & u == "ml"] <- "volume"
+  out[known & u == "mmol"] <- "mmol"
+  out[known & u == "lsu"] <- "lsu"
+  out[known & u == "tablet"] <- "tablet"
+  out
 }
 
 #' Convert a numeric value between compatible units
@@ -150,6 +203,34 @@
     R = "Respiratory system",
     S = "Sensory organs",
     V = "Various")
+}
+
+#' Labels for WHO administration-route codes
+#'
+#' @param adm_r Character vector of route codes.
+#' @return Character vector the same length as \code{adm_r}. Known codes are
+#'   \code{O} Oral, \code{P} Parenteral, \code{R} Rectal, \code{SL} Sublingual,
+#'   \code{TD} Transdermal, \code{Inhal} Inhalation, \code{N} Nasal,
+#'   \code{V} Vaginal, and \code{Implant} Implant. Any other non-missing code
+#'   is returned unchanged. \code{NA} stays \code{NA}.
+#' @keywords internal
+.ddd_route_label <- function(adm_r) {
+  labels <- c(
+    O = "Oral",
+    P = "Parenteral",
+    R = "Rectal",
+    SL = "Sublingual",
+    TD = "Transdermal",
+    Inhal = "Inhalation",
+    N = "Nasal",
+    V = "Vaginal",
+    Implant = "Implant"
+  )
+  key <- as.character(adm_r)
+  out <- unname(labels[key])
+  unknown <- is.na(out) & !is.na(key)
+  out[unknown] <- key[unknown]
+  out
 }
 
 #' Convert prescription data into Defined Daily Doses (DDDs)
@@ -530,7 +611,10 @@ compute_did <- function(ddd_data, population, days) {
 #' }
 #'
 #' @seealso \code{\link{compute_ddd}} for DDD computation,
-#'   \code{\link{compute_did}} for DID calculation.
+#'   \code{\link{compute_did}} for DID calculation,
+#'   \code{\link{ddd_route_counts}} for substances by route,
+#'   \code{\link{ddd_unit_counts}} for DDD unit families,
+#'   \code{\link{atc_code_counts}} for codes by hierarchy level.
 #' @export
 ddd_availability <- function(data = NULL) {
   # ---- Load data ----
@@ -580,15 +664,16 @@ ddd_availability <- function(data = NULL) {
 }
 
 
-#' Compare DDD values for a drug across administration routes
+#' Compare DDD values for one or more drugs across administration routes
 #'
 #' @description
-#' Displays the Defined Daily Dose (DDD) values for a single drug across all
-#' available administration routes in the WHO DDD Index. This is useful for
-#' understanding how DDDs differ by route of administration.
+#' Returns the Defined Daily Dose (DDD) rows for one or more Level 4 or
+#' Level 5 ATC codes. One code and several codes use the same columns.
+#' Rows are ordered by \code{atc_code}, then \code{adm_r}, with missing
+#' routes last.
 #'
-#' @param atc_code A single ATC code (character string, e.g.
-#'   \code{"N02BE01"} for paracetamol).
+#' @param atc_code Character vector of ATC codes (Level 4 or 5), for example
+#'   \code{"N02BE01"} or \code{c("N02BE01", "N02BE")}.
 #' @param data Optional pre-loaded DDD data frame. If \code{NULL}, the
 #'   cached database is loaded automatically.
 #'
@@ -601,41 +686,58 @@ ddd_availability <- function(data = NULL) {
 #'     \item{\code{adm_r}}{The administration route.}
 #'     \item{\code{note}}{Additional notes.}
 #'   }
-#'   If no DDD entries are found, a message is printed and a 0-row tibble is
-#'   returned invisibly.
+#'   Codes that are not in the DDD table are omitted. A single code with no
+#'   DDD entries emits a message and returns a 0-column tibble. A longer
+#'   vector in which none of the codes have DDD entries returns a 0-row
+#'   tibble with the columns above. If any code is not Level 4 or 5, the
+#'   call stops.
 #'
 #' @examples
-#' \donttest{
-#' # Paracetamol — compare oral, parenteral, rectal DDDs
-#' ddd_route_comparison("N02BE01")
+#' ddd_route_comparison(
+#'   c("X01AA01", "X01AA02"),
+#'   data = data.frame(
+#'     atc_code = c("X01AA01", "X01AA01", "X01AA02"),
+#'     atc_name = c("testolone", "testolone", "fictimab"),
+#'     ddd = c(1, 0.5, 10),
+#'     uom = c("g", "g", "mg"),
+#'     adm_r = c("O", "P", "O"),
+#'     note = ""
+#'   )
+#' )
 #'
-#' # Estradiol — multiple routes with differing DDDs
-#' ddd_route_comparison("G03CA03")
+#' \donttest{
+#' ddd_route_comparison("N02BE01")
+#' ddd_route_comparison(c("N02BE01", "G03CA03"))
 #' }
 #'
-#' @seealso \code{\link{compute_ddd}} for DDD computation.
+#' @seealso \code{\link{compute_ddd}} for DDD computation,
+#'   \code{\link{ddd_route_counts}} for substance counts by route.
 #' @export
 ddd_route_comparison <- function(atc_code, data = NULL) {
   # ---- Input validation ----
-  if (!is_scalar_character(atc_code)) {
-    cli::cli_abort("{.arg atc_code} must be a single character string.")
+  if (!is.character(atc_code) || length(atc_code) == 0L) {
+    cli::cli_abort(paste(
+      "{.arg atc_code} must be a non-empty character vector of",
+      "Level 4 or Level 5 ATC codes."
+    ))
   }
 
   target_code <- normalize_atc_code(atc_code)
-
-  if (!atc_level(target_code) %in% c(4L, 5L)) {
+  lvls <- atc_level(target_code)
+  bad <- !(lvls %in% c(4L, 5L))
+  if (any(bad)) {
     cli::cli_abort(paste(
       "{.arg atc_code} must be a Level 4 or Level 5 ATC code.",
-      "Got {.val {target_code}} (Level {atc_level(target_code)})."
+      "Got {.val {target_code[bad]}} (Level {.val {lvls[bad]}})."
     ))
   }
 
   # ---- Load data ----
   ddd_data <- .load_ddd_data(data)
 
-  # ---- Filter for the requested code ----
+  # ---- Filter for the requested codes ----
   result <- ddd_data |>
-    dplyr::filter(.data$atc_code == target_code) |>
+    dplyr::filter(.data$atc_code %in% target_code) |>
     dplyr::select(
       "atc_code",
       "atc_name",
@@ -645,14 +747,207 @@ ddd_route_comparison <- function(atc_code, data = NULL) {
       "note"
     )
 
-  if (nrow(result) == 0) {
-    cli::cli_inform("No DDD entries found for ATC code {.val {atc_code}}.")
-    return(tibble::tibble())
+  if (nrow(result) == 0L) {
+    # A single unknown code keeps the previous 0-column tibble.
+    if (length(atc_code) == 1L) {
+      cli::cli_inform("No DDD entries found for ATC code {.val {atc_code}}.")
+      return(tibble::tibble())
+    }
+    return(tibble::as_tibble(result))
   }
 
-  # Sort by adm_r for readability (NA routes last)
   result <- result |>
-    dplyr::arrange(!is.na(.data$adm_r), .data$adm_r)
+    dplyr::arrange(.data$atc_code, is.na(.data$adm_r), .data$adm_r)
 
   tibble::as_tibble(result)
+}
+
+#' Count substances with a DDD by anatomical group and route
+#'
+#' @description
+#' Counts distinct ATC codes that have a non-missing administration route
+#' and a non-missing numeric DDD. Groups with fewer than \code{min_n}
+#' substances are dropped.
+#'
+#' @param data Optional pre-loaded DDD data frame. If \code{NULL}, the
+#'   cached database is loaded the same way as \code{\link{ddd_availability}}.
+#' @param min_n Positive integer. Drop group-route rows with fewer than
+#'   this many substances. Default \code{1}.
+#'
+#' @return A \link[tibble]{tibble} with columns:
+#'   \describe{
+#'     \item{\code{anatomical_group}}{Level 1 letter.}
+#'     \item{\code{group_name}}{Name from the anatomical-group lookup.
+#'       \code{NA} when the letter is not in that lookup.}
+#'     \item{\code{adm_r}}{Administration route code.}
+#'     \item{\code{route_label}}{Route name. Unknown codes stay as
+#'       \code{adm_r}.}
+#'     \item{\code{n_substances}}{Number of distinct \code{atc_code} values.}
+#'   }
+#'   Ordered by \code{anatomical_group}, then \code{adm_r}.
+#'
+#' @examples
+#' ddd_route_counts(data.frame(
+#'   atc_code = c("N02BE01", "N02BE01", "A10BA02"),
+#'   ddd = c(3, 1, 2),
+#'   adm_r = c("O", "P", "O")
+#' ))
+#'
+#' @seealso \code{\link{ddd_availability}}, \code{\link{ddd_route_comparison}}.
+#' @export
+ddd_route_counts <- function(data = NULL, min_n = 1L) {
+  if (!is.numeric(min_n) || length(min_n) != 1L || anyNA(min_n)) {
+    cli::cli_abort("{.arg min_n} must be a positive integer.")
+  }
+  min_int <- suppressWarnings(as.integer(round(min_n)))
+  if (is.na(min_int) || min_n != min_int || min_int < 1L) {
+    cli::cli_abort("{.arg min_n} must be a positive integer.")
+  }
+  min_n <- min_int
+
+  ddd_data <- .load_ddd_data(data)
+  required <- c("atc_code", "adm_r", "ddd_numeric")
+  missing <- setdiff(required, names(ddd_data))
+  if (length(missing) > 0L) {
+    cli::cli_abort("DDD data must contain columns {.field {missing}}.")
+  }
+
+  empty <- tibble::tibble(
+    anatomical_group = character(),
+    group_name = character(),
+    adm_r = character(),
+    route_label = character(),
+    n_substances = integer()
+  )
+
+  kept <- ddd_data |>
+    dplyr::filter(!is.na(.data$adm_r), !is.na(.data$ddd_numeric)) |>
+    dplyr::mutate(anatomical_group = substr(.data$atc_code, 1L, 1L)) |>
+    dplyr::group_by(.data$anatomical_group, .data$adm_r) |>
+    dplyr::summarise(
+      n_substances = dplyr::n_distinct(.data$atc_code),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(.data$n_substances >= min_n)
+
+  if (nrow(kept) == 0L) {
+    return(empty)
+  }
+
+  kept$route_label <- .ddd_route_label(kept$adm_r)
+  kept$group_name <- unname(.anatomical_group_names()[kept$anatomical_group])
+  kept <- kept[, c(
+    "anatomical_group", "group_name", "adm_r", "route_label", "n_substances"
+  )]
+  kept <- dplyr::arrange(kept, .data$anatomical_group, .data$adm_r)
+  tibble::as_tibble(kept)
+}
+
+#' Count ATC codes by hierarchy level
+#'
+#' @description
+#' Counts distinct ATC codes at each hierarchy level (1 to 5). Codes that
+#' \code{\link{atc_level}} does not recognise are dropped.
+#'
+#' @param data Optional data frame with an \code{atc_code} column. If
+#'   \code{NULL}, the codes table cached by \code{\link{atc_load_db}} is
+#'   used, reading \code{WHO_ATC_codes.csv} from the user cache when that
+#'   table is not already in memory.
+#'
+#' @return A \link[tibble]{tibble} with columns:
+#'   \describe{
+#'     \item{\code{level}}{Integer hierarchy level, 1 to 5.}
+#'     \item{\code{n}}{Number of distinct ATC codes at that level.}
+#'   }
+#'   Levels with no codes are omitted. Ordered by \code{level}.
+#'
+#' @examples
+#' atc_code_counts(data.frame(
+#'   atc_code = c("X", "X01", "X01A", "X01AA", "X01AA01")
+#' ))
+#'
+#' @seealso \code{\link{atc_level}}, \code{\link{atc_load_db}}.
+#' @export
+atc_code_counts <- function(data = NULL) {
+  codes <- .load_codes_data(data)
+  empty <- tibble::tibble(level = integer(), n = integer())
+  if (!"atc_code" %in% names(codes)) {
+    cli::cli_abort("ATC codes must contain a column named {.field atc_code}.")
+  }
+
+  lvl <- atc_level(codes[["atc_code"]])
+  keep <- !is.na(lvl)
+  if (!any(keep)) {
+    return(empty)
+  }
+
+  tibble::tibble(
+    atc_code = codes[["atc_code"]][keep],
+    level = lvl[keep]
+  ) |>
+    dplyr::group_by(.data$level) |>
+    dplyr::summarise(n = dplyr::n_distinct(.data$atc_code), .groups = "drop") |>
+    dplyr::arrange(.data$level)
+}
+
+#' Count DDD entries and substances by unit family
+#'
+#' @description
+#' Classifies the DDD unit of measurement into a family and counts entries
+#' and substances. Rows with a missing numeric DDD or a missing unit are
+#' dropped. Unrecognised units are kept, with \code{family} equal to
+#' \code{NA}.
+#'
+#' @param data Optional pre-loaded DDD data frame. If \code{NULL}, the
+#'   cached database is loaded the same way as \code{\link{ddd_availability}}.
+#'
+#' @return A \link[tibble]{tibble} with columns:
+#'   \describe{
+#'     \item{\code{family}}{Unit family: \code{"mass"}, \code{"unit"},
+#'       \code{"volume"}, \code{"mmol"}, \code{"lsu"}, \code{"tablet"},
+#'       or \code{NA}.}
+#'     \item{\code{n_entries}}{Number of DDD rows in that family.}
+#'     \item{\code{n_substances}}{Number of distinct \code{atc_code} values.}
+#'   }
+#'   Ordered by \code{family}, with \code{NA} last.
+#'
+#' @examples
+#' ddd_unit_counts(data.frame(
+#'   atc_code = c("X01AA01", "X01AA01", "X01AA02"),
+#'   ddd = c(1, 10, 5),
+#'   uom = c("g", "mg", "ml")
+#' ))
+#'
+#' @seealso \code{\link{ddd_availability}}, \code{\link{compute_ddd}}.
+#' @export
+ddd_unit_counts <- function(data = NULL) {
+  ddd_data <- .load_ddd_data(data)
+  required <- c("atc_code", "uom", "ddd_numeric")
+  missing <- setdiff(required, names(ddd_data))
+  if (length(missing) > 0L) {
+    cli::cli_abort("DDD data must contain columns {.field {missing}}.")
+  }
+
+  empty <- tibble::tibble(
+    family = character(),
+    n_entries = integer(),
+    n_substances = integer()
+  )
+
+  kept <- ddd_data |>
+    dplyr::filter(!is.na(.data$ddd_numeric), !is.na(.data$uom)) |>
+    dplyr::mutate(family = .ddd_unit_family(.data$uom))
+
+  if (nrow(kept) == 0L) {
+    return(empty)
+  }
+
+  kept |>
+    dplyr::group_by(.data$family) |>
+    dplyr::summarise(
+      n_entries = dplyr::n(),
+      n_substances = dplyr::n_distinct(.data$atc_code),
+      .groups = "drop"
+    ) |>
+    dplyr::arrange(.data$family)
 }

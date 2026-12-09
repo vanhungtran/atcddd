@@ -301,9 +301,8 @@ atc_codes %>%
   ggplot(aes(x = level, y = n, fill = level)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = scales::comma(n)), vjust = -0.5, size = 3.5) +
-  # scifig role hexes (house palette; no viridis / Set2)
   scale_fill_manual(values = c(
-    "#0F4D92", "#3775BA", "#42949E", "#9A4D8E", "#B64342"
+    "#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"
   )) +
   labs(
     title    = "Distribution of ATC Codes by Hierarchy Level",

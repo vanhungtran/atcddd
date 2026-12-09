@@ -7,12 +7,13 @@
 .ddd_unit_family(unit)
 }
 \arguments{
-\item{unit}{Character unit string (e.g. \code{"mg"}, \code{"MU"}).}
+\item{unit}{Character vector of unit strings (e.g. \code{"mg"}, \code{"MU"}).}
 }
 \value{
-Character string naming the family (\code{"mass"}, \code{"unit"},
-\code{"volume"}, \code{"mmol"}, \code{"lsu"}, \code{"tablet"}) or
-\code{NA_character_} if unrecognised.
+Character vector the same length as \code{unit}. Family names are
+\code{"mass"}, \code{"unit"}, \code{"volume"}, \code{"mmol"},
+\code{"lsu"}, or \code{"tablet"}. Unrecognised units, including
+\code{NA}, are \code{NA_character_}.
 }
 \description{
 Classify a unit into a conversion family

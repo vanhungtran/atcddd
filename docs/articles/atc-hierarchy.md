@@ -6,7 +6,7 @@ atcddd
 
 WHO ATC/DDD Drug Classification Toolkit · v0.2.0
 
-[WHO ATC/DDD Index](https://www.whocc.no/atc_ddd_index/)\
+[WHO ATC/DDD Index](https://atcddd.fhi.no/atc_ddd_index/)  
 Pharmacoepidemiology · Drug Utilisation Research
 
 ↑
@@ -44,7 +44,6 @@ This vignette shows you how to traverse, filter, and visualise the
 hierarchy using `atcddd`.
 
 ``` r
-
 library(atcddd)
 library(dplyr)
 library(ggplot2)
@@ -55,17 +54,23 @@ library(tidyr)
 
 ## Loading the Offline Database
 
-We start with the bundled WHO snapshot so everything works offline:
+First, download the WHO ATC/DDD Index to your local cache (one-time
+setup), then load it into memory:
 
 ``` r
+library(atcddd)
 
-codes_path <- system.file("extdata", "WHO_ATC_codes_2026-07-14.csv",
-                          package = "atcddd")
-ddd_path   <- system.file("extdata", "WHO_ATC_DDD_2026-07-14.csv",
-                          package = "atcddd")
-
-atc_codes <- readr::read_csv(codes_path, show_col_types = FALSE)
-atc_ddd   <- readr::read_csv(ddd_path, show_col_types = FALSE)
+# Download data if not already cached
+tryCatch(
+  atc_load_db(),
+  error = function(e) {
+    message("Downloading WHO ATC/DDD Index (one-time setup)...")
+    atc_download()
+  }
+)
+db <- atc_load_db()
+atc_codes <- db$codes
+atc_ddd   <- db$ddd
 
 # Add level and parent columns using exported functions
 atc_codes <- atc_codes %>%
@@ -93,7 +98,6 @@ The five levels form a strict tree:
 ### Code Distribution by Level
 
 ``` r
-
 atc_codes %>%
   count(level) %>%
   mutate(
@@ -129,7 +133,6 @@ out into hundreds of specific drugs.
 The most direct way to find a drug class is by its Level 4 code:
 
 ``` r
-
 atc_codes %>%
   filter(grepl("^C10AA", atc_code)) %>%
   select(atc_code, atc_name, level)
@@ -150,7 +153,6 @@ atc_codes %>%
 ### All Beta-Blocking Agents (C07)
 
 ``` r
-
 # Get all codes under C07
 beta_blockers <- atc_codes %>%
   filter(grepl("^C07", atc_code))
@@ -186,7 +188,6 @@ The new
 function returns every code below a given parent:
 
 ``` r
-
 # Every descendant under the statin chemical class (C10AA)
 atc_descendants("C10AA", atc_codes)
 #> [1] "C10AA01" "C10AA02" "C10AA03" "C10AA04" "C10AA05" "C10AA06" "C10AA07"
@@ -196,7 +197,6 @@ atc_descendants("C10AA", atc_codes)
 You can also limit the depth with `max_level`:
 
 ``` r
-
 # Under cardiovascular (C) but only down to Level 3
 atc_descendants("C", atc_codes, max_level = 3)
 #>  [1] "C01"  "C01A" "C01B" "C01C" "C01D" "C01E" "C02"  "C02A" "C02B" "C02C"
@@ -217,7 +217,6 @@ and
 let you reconstruct the tree:
 
 ``` r
-
 # Every code and its direct parent
 atc_codes %>%
   filter(level >= 2) %>%
@@ -241,7 +240,6 @@ atc_codes %>%
 ### Find All Children of a Specific Code
 
 ``` r
-
 # Use the exported atc_children() function
 atc_children("C10AA", atc_codes)
 #> [1] "C10AA01" "C10AA02" "C10AA03" "C10AA04" "C10AA05" "C10AA06" "C10AA07"
@@ -251,7 +249,6 @@ atc_children("C10AA", atc_codes)
 ### Find the Full Ancestry of a Drug
 
 ``` r
-
 trace_ancestry <- function(code) {
   parts <- list()
   current <- code
@@ -289,7 +286,6 @@ For up-to-date data, use
 [`get_atc_hierarchy()`](https://vanhungtran.github.io/atcddd/reference/get_atc_hierarchy.md):
 
 ``` r
-
 # Get the complete nervous-system hierarchy (live)
 ns_tree <- get_atc_hierarchy("N", max_levels = 5)
 
@@ -311,7 +307,6 @@ widgets.
 ### How Many Drugs in Each Group?
 
 ``` r
-
 # Count Level 5 substances per Level 1 anatomical group
 atc_codes %>%
   filter(level == 5) %>%
@@ -348,7 +343,6 @@ therapeutic areas.
 ### Treemap of ATC Level 1 Groups
 
 ``` r
-
 atc_codes %>%
   filter(level == 5) %>%
   mutate(group = substr(atc_code, 1, 1)) %>%
@@ -375,7 +369,10 @@ atc_codes %>%
   ggplot(aes(x = reorder(group_label, n), y = n, fill = n)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = n), hjust = -0.2, size = 3.5) +
-  scale_fill_viridis_c(option = "plasma", guide = "none") +
+  scale_fill_gradientn(
+    colours = c("#E7F6F2", "#91D1C2", "#00A087"),
+    guide = "none"
+  ) +
   coord_flip() +
   labs(
     title    = "Level 5 Drug Substances per Anatomical Group",
@@ -383,10 +380,14 @@ atc_codes %>%
     x        = NULL,
     y        = "Number of Unique Chemical Substances"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5, color = "grey40")
+    plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 
@@ -395,7 +396,6 @@ atc_codes %>%
 ### Hierarchy Depth Within a Branch
 
 ``` r
-
 # Count codes at each level within Nervous System (N)
 atc_codes %>%
   filter(grepl("^N", atc_code)) %>%
@@ -410,7 +410,10 @@ atc_codes %>%
   ggplot(aes(x = factor(level), y = n, fill = factor(level))) +
   geom_col(width = 0.6) +
   geom_text(aes(label = n), vjust = -0.5, size = 4) +
-  scale_fill_brewer(palette = "Blues", guide = "none") +
+  scale_fill_manual(
+    values = c("#00A087", "#4DBBD5", "#E64B35", "#F39B7F", "#3C5488"),
+    guide = "none"
+  ) +
   scale_x_discrete(labels = c(
     "1:\nAnatomical", "2:\nTherapeutic", "3:\nPharmacological",
     "4:\nChemical", "5:\nSubstance"
@@ -421,10 +424,14 @@ atc_codes %>%
     x        = "ATC Level",
     y        = "Number of Codes"
   ) +
-  theme_minimal(base_size = 12) +
+  theme_bw(base_size = 12) +
   theme(
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.line = element_line(colour = "#333333", linewidth = 0.4),
     plot.title    = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5, color = "grey40")
+    plot.subtitle = element_text(hjust = 0.5, color = "grey40"),
+    plot.background = element_rect(fill = "white", colour = NA)
   )
 ```
 
@@ -437,7 +444,6 @@ atc_codes %>%
 ### Recipe 1: Find Every Drug in a Therapeutic Subgroup
 
 ``` r
-
 # All Level 5 drugs under proton-pump inhibitors (A02BC)
 atc_crawl(roots = "A02BC")$codes %>%
   filter(nchar(atc_code) == 7) %>%
@@ -447,7 +453,6 @@ atc_crawl(roots = "A02BC")$codes %>%
 ### Recipe 2: Build a Complete Class-to-Drug Map
 
 ``` r
-
 # Map: every Level 4 chemical class → all Level 5 substances in it
 class_to_drug <- atc_codes %>%
   filter(level == 5) %>%
@@ -479,7 +484,6 @@ atc_codes %>%
 ### Recipe 3: Check If a Drug Belongs to a Class
 
 ``` r
-
 drug_in_class <- function(code, class_prefix) {
   grepl(paste0("^", class_prefix), code)
 }
@@ -520,21 +524,18 @@ drug_in_class("C10AA05", "J")  # FALSE
 ## Session Information
 
 ``` r
-
 sessionInfo()
-#> R version 4.5.0 (2025-04-11 ucrt)
+#> R version 4.6.1 (2026-06-24 ucrt)
 #> Platform: x86_64-w64-mingw32/x64
-#> Running under: Windows 11 x64 (build 26200)
+#> Running under: Windows 11 x64 (build 26300)
 #> 
 #> Matrix products: default
 #>   LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] LC_COLLATE=English_United States.utf8 
-#> [2] LC_CTYPE=English_United States.utf8   
-#> [3] LC_MONETARY=English_United States.utf8
-#> [4] LC_NUMERIC=C                          
-#> [5] LC_TIME=English_United States.utf8    
+#> [1] LC_COLLATE=English_Switzerland.utf8  LC_CTYPE=English_Switzerland.utf8   
+#> [3] LC_MONETARY=English_Switzerland.utf8 LC_NUMERIC=C                        
+#> [5] LC_TIME=English_Switzerland.utf8    
 #> 
 #> time zone: Europe/Zurich
 #> tzcode source: internal
@@ -546,19 +547,19 @@ sessionInfo()
 #> [1] tidyr_1.3.2   ggplot2_4.0.3 dplyr_1.2.1   atcddd_0.2.0 
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] utf8_1.2.6         sass_0.4.10        generics_0.1.4     stringi_1.8.7     
-#>  [5] hms_1.1.4          digest_0.6.39      magrittr_2.0.5     evaluate_1.0.5    
-#>  [9] grid_4.5.0         RColorBrewer_1.1-3 fastmap_1.2.0      jsonlite_2.0.0    
-#> [13] purrr_1.2.2        viridisLite_0.4.3  scales_1.4.0       textshaping_1.0.5 
-#> [17] jquerylib_0.1.4    cli_3.6.5          rlang_1.2.0        crayon_1.5.3      
-#> [21] bit64_4.8.0        withr_3.0.2        cachem_1.1.0       yaml_2.3.12       
-#> [25] otel_0.2.0         tools_4.5.0        parallel_4.5.0     tzdb_0.5.0        
+#>  [1] utf8_1.2.6         rappdirs_0.3.4     sass_0.4.10        generics_0.1.4    
+#>  [5] stringi_1.8.9      hms_1.1.4          digest_0.6.39      magrittr_2.0.5    
+#>  [9] evaluate_1.0.5     grid_4.6.1         RColorBrewer_1.1-3 fastmap_1.2.0     
+#> [13] jsonlite_2.0.0     purrr_1.2.2        scales_1.4.0       textshaping_1.0.5 
+#> [17] jquerylib_0.1.4    cli_3.6.6          rlang_1.3.0        crayon_1.5.3      
+#> [21] bit64_4.8.4        withr_3.0.3        cachem_1.1.0       yaml_2.3.12       
+#> [25] otel_0.2.0         tools_4.6.1        parallel_4.6.1     tzdb_0.5.0        
 #> [29] memoise_2.0.1      vctrs_0.7.3        R6_2.6.1           lifecycle_1.0.5   
 #> [33] stringr_1.6.0      fs_2.1.0           htmlwidgets_1.6.4  bit_4.6.0         
 #> [37] vroom_1.7.1        ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3        
-#> [41] pkgdown_2.2.0      pillar_1.11.1      bslib_0.10.0       gtable_0.3.6      
-#> [45] glue_1.8.1         systemfonts_1.3.2  xfun_0.57          tibble_3.3.1      
-#> [49] tidyselect_1.2.1   knitr_1.51         dichromat_2.0-0.1  farver_2.1.2      
-#> [53] htmltools_0.5.9    labeling_0.4.3     rmarkdown_2.31     readr_2.2.0       
-#> [57] compiler_4.5.0     S7_0.2.2
+#> [41] pkgdown_2.2.1      pillar_1.11.1      bslib_0.12.0       gtable_0.3.6      
+#> [45] glue_1.8.1         systemfonts_1.3.2  xfun_0.60          tibble_3.3.1      
+#> [49] tidyselect_1.2.1   knitr_1.51         farver_2.1.2       htmltools_0.5.9   
+#> [53] labeling_0.4.3     rmarkdown_2.31     readr_2.2.0        compiler_4.6.1    
+#> [57] S7_0.2.2
 ```

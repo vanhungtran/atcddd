@@ -38,5 +38,8 @@ ddd_availability()
 }
 \seealso{
 \code{\link{compute_ddd}} for DDD computation,
-\code{\link{compute_did}} for DID calculation.
+\code{\link{compute_did}} for DID calculation,
+\code{\link{ddd_route_counts}} for substances by route,
+\code{\link{ddd_unit_counts}} for DDD unit families,
+\code{\link{atc_code_counts}} for codes by hierarchy level.
 }

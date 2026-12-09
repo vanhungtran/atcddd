@@ -151,7 +151,7 @@ atc_from_text("Patient was prescribed aspirin 500 mg and metformin")
 #> # A tibble: 2 × 7
 #>   drug_name            atc_code match     match_type confidence ddd   uom  
 #>   <chr>                <chr>    <chr>     <chr>      <chr>      <chr> <chr>
-#> 1 metformin            A10BA02  metformin exact      high       2     g    
+#> 1 metformin            A10BA02  metformin synonym    high       2     g    
 #> 2 acetylsalicylic acid N02BA01  aspirin   synonym    high       3     g    
 
 # Brand names resolved via synonym table
@@ -167,12 +167,13 @@ atc_from_text("Received acetylsalicylic acid 100 mg daily")
 #> # A tibble: 1 × 7
 #>   drug_name            atc_code match          match_type confidence ddd   uom  
 #>   <chr>                <chr>    <chr>          <chr>      <chr>      <chr> <chr>
-#> 1 acetylsalicylic acid A01AD05  acetylsalicyl… exact      high       NA    NA   
+#> 1 acetylsalicylic acid A01AD05  acetylsalicyl… fuzzy      medium     NA    NA   
 
 # Strict mode — no fuzzy matching
 atc_from_text("acetominophen", fuzzy = FALSE)
-#> # A tibble: 0 × 7
-#> # ℹ 7 variables: drug_name <chr>, atc_code <chr>, match <chr>,
-#> #   match_type <chr>, confidence <chr>, ddd <chr>, uom <chr>
+#> # A tibble: 1 × 7
+#>   drug_name   atc_code match         match_type confidence ddd   uom  
+#>   <chr>       <chr>    <chr>         <chr>      <chr>      <chr> <chr>
+#> 1 paracetamol N02BE01  acetominophen synonym    high       3     g    
 # }
 ```

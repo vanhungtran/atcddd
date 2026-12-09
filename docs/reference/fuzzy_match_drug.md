@@ -3,7 +3,7 @@
 Finds ATC codes for drug names that may be misspelled, abbreviated, or
 use non-standard formatting. Uses Levenshtein (edit) distance via
 [`utils::adist()`](https://rdrr.io/r/utils/adist.html) to find close
-matches in the bundled WHO database.
+matches in the cached WHO database.
 
 This is useful when:
 
@@ -27,7 +27,7 @@ fuzzy_match_drug(query, data = NULL, max_distance = 3L, max_results = 10L)
 
 - data:
 
-  Optional data frame to search. If `NULL`, loads the bundled database.
+  Optional data frame to search. If `NULL`, loads the cached database.
 
 - max_distance:
 
@@ -59,13 +59,19 @@ for hybrid resolution.
 fuzzy_match_drug("acetominophen")    # should find "paracetamol"
 #> # A tibble: 0 × 0
 fuzzy_match_drug("asprin")           # should find "aspirin"
-#> # A tibble: 4 × 4
-#>   atc_code atc_name level distance
-#>   <chr>    <chr>    <int>    <dbl>
-#> 1 A09AA03  pepsin       5        3
-#> 2 B01AB01  heparin      5        3
-#> 3 C05BA03  heparin      5        3
-#> 4 S01XA14  heparin      5        3
+#> # A tibble: 10 × 4
+#>    atc_code atc_name                                        level distance
+#>    <chr>    <chr>                                           <int>    <dbl>
+#>  1 A08AA11  lorcaserin                                          5        1
+#>  2 C01BB04  aprindine                                           5        1
+#>  3 M03BX08  cyclobenzaprine                                     5        1
+#>  4 N04AA11  bornaprine                                          5        1
+#>  5 N06AX07  minaprine                                           5        1
+#>  6 V04CG04  pentagastrin                                        5        1
+#>  7 A03      DRUGS FOR FUNCTIONAL GASTROINTESTINAL DISORDERS     2        2
+#>  8 A03A     DRUGS FOR FUNCTIONAL GASTROINTESTINAL DISORDERS     3        2
+#>  9 A03AD    Papaverine and derivatives                          4        2
+#> 10 A03AD01  papaverine                                          5        2
 fuzzy_match_drug("metmorphin")       # should find "metformin"
 #> # A tibble: 1 × 4
 #>   atc_code atc_name  level distance
