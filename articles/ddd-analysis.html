@@ -157,6 +157,12 @@ Scroll to zoom · Drag to pan · ← → to navigate
 #lbx-thumbs img.active { opacity:1; border-color:#168aad; }
 .figure img, p > img, img[src]:not(#lbx-img):not(#lbx-thumbs img) { cursor:zoom-in !important; transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease,filter .28s ease; }
 .figure img:hover, p > img:hover, img[src]:not(#lbx-img):not(#lbx-thumbs img):hover { transform:scale(1.025) translateY(-4px); box-shadow:0 14px 40px rgba(11,82,91,.3); filter:brightness(1.04) saturate(1.06); }
+/* Article figures stay inside the column. The architecture poster is wider
+   than the column so its labels stay readable; the paragraph scrolls. */
+main img.r-plt { max-width: 100%; height: auto; }
+main .figure:has(img[src*="atcddd_overview"]),
+main p:has(> img[src*="atcddd_overview"]) { overflow-x: auto; max-width: 100%; }
+main img.r-plt[src*="atcddd_overview"] { width: 1200px; max-width: none; height: auto; }
 </style>
 <script>
 (function(){'use strict';
@@ -340,64 +346,57 @@ entries</strong> — one for each route of administration:</p>
 <h3 id="by-anatomical-group">By Anatomical Group<a class="anchor" aria-label="anchor" href="#by-anatomical-group"></a>
 </h3>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">adm_r</span><span class="op">)</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">""</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>anatomical_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">atc_code</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">anatomical_group</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
-<span>    total_entries  <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>    with_ddd       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span><span class="op">)</span>,</span>
-<span>    without_ddd    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span> <span class="op">|</span> <span class="va">ddd</span> <span class="op">==</span> <span class="st">"NA"</span><span class="op">)</span>,</span>
-<span>    pct_with_ddd   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">with_ddd</span> <span class="op">/</span> <span class="va">total_entries</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
-<span>  <span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<code class="sourceCode R"><span><span class="co"># Share of Level-5 substances with a DDD. Rows that already have a route</span></span>
+<span><span class="co"># always carry a DDD, so conditioning on adm_r hides the groups that differ.</span></span>
+<span><span class="va">cov</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddd_availability.html">ddd_availability</a></span><span class="op">(</span><span class="va">atc_ddd</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">pct_with_ddd</span><span class="op">)</span></span>
+<span><span class="va">cov</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 5</span></span></span>
-<span><span class="co">#&gt;    anatomical_group total_entries with_ddd without_ddd pct_with_ddd</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> A                          355      355           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> B                          117      117           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> C                          344      344           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> D                           16       16           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> G                          165      165           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> H                           80       80           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> J                          422      422           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> L                          249      249           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> M                          148      148           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> N                          523      523           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> P                           59       59           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> R                          254      254           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> S                            7        7           0          100</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> V                           21       21           0          100</span></span></code></pre></div>
+<span><span class="co">#&gt;    anatomical_group group_name            total_substances with_ddd pct_with_ddd</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> S                Sensory organs                     316       11          3.5</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> D                Dermatologicals                    395       16          4.1</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> V                Various                            326       19          5.8</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> P                Antiparasitic produc…              139       50         36  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> B                Blood and blood form…              270      105         38.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> L                Antineoplastic and i…              562      236         42  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> A                Alimentary tract and…              706      301         42.6</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> C                Cardiovascular system              657      285         43.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> M                Musculo-skeletal sys…              243      106         43.6</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> G                Genito-urinary syste…              291      131         45  </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> R                Respiratory system                 401      190         47.4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> J                Antiinfectives for s…              615      344         55.9</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> N                Nervous system                     666      378         56.8</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> H                Systemic hormonal pr…               93       58         62.4</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="visualising-ddd-coverage">Visualising DDD Coverage<a class="anchor" aria-label="anchor" href="#visualising-ddd-coverage"></a>
 </h3>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">adm_r</span><span class="op">)</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">""</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
-<span>    anatomical_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">atc_code</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>    has_ddd <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span></span>
-<span>  <span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">anatomical_group</span>, <span class="va">has_ddd</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">anatomical_group</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>pct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">n</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">has_ddd</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">anatomical_group</span>, <span class="va">pct</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">pct</span>, fill <span class="op">=</span> <span class="va">pct</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">pct</span>, <span class="st">"%"</span><span class="op">)</span><span class="op">)</span>, hjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.2</span>, size <span class="op">=</span> <span class="fl">3.5</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">cov</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">anatomical_group</span>, <span class="st">": "</span>, <span class="va">group_name</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">label</span>, <span class="va">pct_with_ddd</span><span class="op">)</span>,</span>
+<span>    y <span class="op">=</span> <span class="va">pct_with_ddd</span>,</span>
+<span>    fill <span class="op">=</span> <span class="va">pct_with_ddd</span></span>
+<span>  <span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.72</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">pct_with_ddd</span>, <span class="st">"%"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    hjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.12</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">3.5</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradientn</a></span><span class="op">(</span></span>
 <span>    colours <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#E7F6F2"</span>, <span class="st">"#91D1C2"</span>, <span class="st">"#00A087"</span><span class="op">)</span>,</span>
 <span>    guide <span class="op">=</span> <span class="st">"none"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_flip.html" class="external-link">coord_flip</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>expand <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expansion.html" class="external-link">expansion</a></span><span class="op">(</span>mult <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.16</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_flip.html" class="external-link">coord_flip</a></span><span class="op">(</span>clip <span class="op">=</span> <span class="st">"off"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
 <span>    title    <span class="op">=</span> <span class="st">"DDD Coverage by Anatomical Group"</span>,</span>
-<span>    subtitle <span class="op">=</span> <span class="st">"Percentage of substance-route entries with an assigned DDD"</span>,</span>
-<span>    x        <span class="op">=</span> <span class="st">"ATC Anatomical Group"</span>,</span>
-<span>    y        <span class="op">=</span> <span class="st">"% with DDD Value"</span></span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Share of Level-5 substances with an assigned DDD"</span>,</span>
+<span>    x        <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    y        <span class="op">=</span> <span class="st">"% of substances with a DDD"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
@@ -406,19 +405,22 @@ entries</strong> — one for each route of administration:</p>
 <span>    axis.line <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_line</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#333333"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>,</span>
 <span>    plot.title    <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span>, hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>    plot.subtitle <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0.5</span>, color <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span>,</span>
-<span>    plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
+<span>    plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>    plot.margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">32</span>, <span class="fl">8</span>, <span class="fl">8</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 <p><img src="ddd-analysis_files/figure-html/ddd_coverage_viz-1.png" class="r-plt" alt="" width="960"></p>
 <p><strong>Interpretation</strong>:</p>
+<p>Coverage is the share of Level-5 substances in each anatomical group
+that have at least one assigned DDD. The figure prints that percentage
+at the end of each bar.</p>
 <ul>
-<li>
-<strong>High coverage (&gt;70%)</strong>: Systemic drugs —
-antiinfectives (J), cardiovascular (C), nervous system (N). These have
-well-defined daily doses.</li>
-<li>
-<strong>Low coverage (&lt;30%)</strong>: Topicals (D), sensory
-organs (S) — dosing is patient-specific and depends on treated area or
-condition severity.</li>
+<li>Dermatologicals (D), sensory organs (S), and various (V) are low.
+Most substances in those groups have no DDD, because the dose depends on
+the treated area or the preparation.</li>
+<li>Systemic hormonal preparations (H), antiinfectives (J), and the
+nervous system (N) are the highest groups in a current WHO cache. A
+large share of substances in those groups still has no assigned
+DDD.</li>
 </ul>
 <hr>
 </div>
