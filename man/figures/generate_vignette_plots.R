@@ -1,5 +1,6 @@
 # Vignette figures for the pkgdown articles.
-# House style: figures4papers editorial look, one blue ramp, direct labels.
+# House style: figures4papers editorial look. Colour marks the level or the
+# anatomical group, and the same code keeps the same colour on every chart.
 
 source(file.path(Sys.getenv("USERPROFILE"),
                  "OneDrive/figures4papers-main/scientific-figure-making-r/R/theme_pub.R"))
@@ -11,9 +12,34 @@ db <- atc_load_db()
 codes <- db$codes
 ddd <- db$ddd
 
-blue <- unname(PALETTE[["blue_main"]])
-blue_lo <- "#E4EDF7"
 ink <- "#1C2430"
+
+# Four stored levels. The same colour is used on the full index and on the
+# nervous-system branch.
+level_fill <- c(
+  "Level 2\nTherapeutic"     = unname(PALETTE[["blue_main"]]),
+  "Level 3\nPharmacological" = unname(PALETTE[["teal"]]),
+  "Level 4\nChemical"        = unname(PALETTE[["red_strong"]]),
+  "Level 5\nSubstance"       = unname(PALETTE[["violet"]])
+)
+
+# One colour per Level-1 letter, shared by the substance chart and the DDD chart.
+group_fill <- c(
+  "A  Alimentary"       = "#0272B2",
+  "B  Blood"            = "#C93E3F",
+  "C  Cardiovascular"   = "#019AA3",
+  "D  Dermatologicals"  = "#EC6F00",
+  "G  Genito-urinary"   = "#A84E94",
+  "H  Hormonal"         = "#459434",
+  "J  Antiinfectives"   = "#9C7717",
+  "L  Antineoplastic"   = "#014E91",
+  "M  Musculo-skeletal" = "#66771E",
+  "N  Nervous system"   = "#792C74",
+  "P  Antiparasitic"    = "#B74F06",
+  "R  Respiratory"      = "#016879",
+  "S  Sensory organs"   = "#9C2826",
+  "V  Various"          = "#49566D"
+)
 
 short_group <- c(
   A = "A  Alimentary",
@@ -68,8 +94,9 @@ hier <- codes |>
   dplyr::count(level) |>
   dplyr::mutate(label = factor(level_lab[as.character(level)], levels = level_lab))
 
-p_hier <- ggplot2::ggplot(hier, ggplot2::aes(label, n)) +
-  ggplot2::geom_col(width = 0.72, fill = blue) +
+p_hier <- ggplot2::ggplot(hier, ggplot2::aes(label, n, fill = label)) +
+  ggplot2::geom_col(width = 0.72) +
+  ggplot2::scale_fill_manual(values = level_fill, guide = "none") +
   ggplot2::geom_text(
     ggplot2::aes(label = scales::comma(n)),
     vjust = -0.6,
@@ -101,8 +128,9 @@ subs <- codes |>
   dplyr::mutate(label = factor(short_group[group], levels = short_group)) |>
   dplyr::arrange(n)
 
-p_subs <- ggplot2::ggplot(subs, ggplot2::aes(reorder(label, n), n)) +
-  ggplot2::geom_col(width = 0.72, fill = blue) +
+p_subs <- ggplot2::ggplot(subs, ggplot2::aes(reorder(label, n), n, fill = label)) +
+  ggplot2::geom_col(width = 0.72) +
+  ggplot2::scale_fill_manual(values = group_fill, guide = "none") +
   ggplot2::geom_text(
     ggplot2::aes(label = scales::comma(n)),
     hjust = -0.18,
@@ -131,8 +159,9 @@ branch <- codes |>
   dplyr::count(level) |>
   dplyr::mutate(label = factor(level_lab[as.character(level)], levels = level_lab))
 
-p_branch <- ggplot2::ggplot(branch, ggplot2::aes(label, n)) +
-  ggplot2::geom_col(width = 0.72, fill = blue) +
+p_branch <- ggplot2::ggplot(branch, ggplot2::aes(label, n, fill = label)) +
+  ggplot2::geom_col(width = 0.72) +
+  ggplot2::scale_fill_manual(values = level_fill, guide = "none") +
   ggplot2::geom_text(
     ggplot2::aes(label = scales::comma(n)),
     vjust = -0.6,
@@ -160,8 +189,9 @@ cov <- ddd_availability(ddd) |>
   dplyr::mutate(label = factor(short_group[anatomical_group], levels = short_group)) |>
   dplyr::arrange(pct_with_ddd)
 
-p_cov <- ggplot2::ggplot(cov, ggplot2::aes(reorder(label, pct_with_ddd), pct_with_ddd)) +
-  ggplot2::geom_col(width = 0.72, fill = blue) +
+p_cov <- ggplot2::ggplot(cov, ggplot2::aes(reorder(label, pct_with_ddd), pct_with_ddd, fill = label)) +
+  ggplot2::geom_col(width = 0.72) +
+  ggplot2::scale_fill_manual(values = group_fill, guide = "none") +
   ggplot2::geom_text(
     ggplot2::aes(label = paste0(pct_with_ddd, "%")),
     hjust = -0.15,
