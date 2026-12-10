@@ -351,23 +351,24 @@ entries</strong> — one for each route of administration:</p>
 <span><span class="va">cov</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ddd_availability.html">ddd_availability</a></span><span class="op">(</span><span class="va">atc_ddd</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">pct_with_ddd</span><span class="op">)</span></span>
 <span><span class="va">cov</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 5</span></span></span>
-<span><span class="co">#&gt;    anatomical_group group_name            total_substances with_ddd pct_with_ddd</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> S                Sensory organs                     316       11          3.5</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> D                Dermatologicals                    395       16          4.1</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> V                Various                            326       19          5.8</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> P                Antiparasitic produc…              139       50         36  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> B                Blood and blood form…              270      105         38.9</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> L                Antineoplastic and i…              562      236         42  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> A                Alimentary tract and…              706      301         42.6</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> C                Cardiovascular system              657      285         43.4</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> M                Musculo-skeletal sys…              243      106         43.6</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> G                Genito-urinary syste…              291      131         45  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> R                Respiratory system                 401      190         47.4</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> J                Antiinfectives for s…              615      344         55.9</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> N                Nervous system                     666      378         56.8</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> H                Systemic hormonal pr…               93       58         62.4</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 6</span></span></span>
+<span><span class="co">#&gt;    anatomical_group group_name             total_substances with_ddd without_ddd</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                             <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> S                Sensory organs                      316       11         305</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> D                Dermatologicals                     395       16         379</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> V                Various                             326       19         307</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> P                Antiparasitic products              139       50          89</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> B                Blood and blood formi…              270      105         165</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> L                Antineoplastic and im…              562      236         326</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> A                Alimentary tract and …              706      301         405</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> C                Cardiovascular system               657      285         372</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> M                Musculo-skeletal syst…              243      106         137</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> G                Genito-urinary system…              291      131         160</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> R                Respiratory system                  401      190         211</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">12</span> J                Antiinfectives for sy…              615      344         271</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">13</span> N                Nervous system                      666      378         288</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">14</span> H                Systemic hormonal pre…               93       58          35</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: pct_with_ddd &lt;dbl&gt;</span></span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="visualising-ddd-coverage">Visualising DDD Coverage<a class="anchor" aria-label="anchor" href="#visualising-ddd-coverage"></a>
@@ -378,6 +379,24 @@ Share of Level-5 substances with an assigned DDD, by anatomical group.
 The label is that percentage.
 </p>
 </div>
+<div class="figure">
+<img src="fig-coverage-split.png" class="r-plt" alt="Substances with an assigned DDD (solid) and without one (pale), by anatomical group. The pale length is the missing share." width="100%"><p class="caption">
+Substances with an assigned DDD (solid) and without one (pale), by
+anatomical group. The pale length is the missing share.
+</p>
+</div>
+<div class="figure">
+<img src="fig-route-reference.png" class="r-plt" alt="Sumatriptan (N02CC01). Each point is a route DDD on the oral scale. The line is the oral DDD, 50 mg." width="100%"><p class="caption">
+Sumatriptan (N02CC01). Each point is a route DDD on the oral scale. The
+line is the oral DDD, 50 mg.
+</p>
+</div>
+<p>The split bar uses <code>without_ddd</code> from
+<code><a href="../reference/ddd_availability.html">ddd_availability()</a></code>. The solid part is substances with a DDD
+and the pale part is substances without one.
+<code><a href="../reference/ddd_route_reference.html">ddd_route_reference()</a></code> puts every route of one substance on
+the scale of a reference route. For sumatriptan the reference is oral,
+50 mg.</p>
 <p><strong>Interpretation</strong>:</p>
 <p>Coverage is the share of Level-5 substances in each anatomical group
 that have at least one assigned DDD. The figure prints that percentage

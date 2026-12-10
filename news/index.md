@@ -4,6 +4,12 @@
 
 ### Changes
 
+- [`ddd_availability()`](https://vanhungtran.github.io/atcddd/reference/ddd_availability.md)
+  adds `without_ddd`.
+  [`ddd_route_reference()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_reference.md)
+  puts each route on the scale of a reference route.
+  [`atc_branch_counts()`](https://vanhungtran.github.io/atcddd/reference/atc_branch_counts.md)
+  counts Level-5 substances on each code in a branch.
 - [`normalize_atc_code()`](https://vanhungtran.github.io/atcddd/reference/normalize_atc_code.md)
   removes separators, so `"X01-AA-01"` becomes `"X01AA01"`.
 - [`ddd_route_comparison()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_comparison.md)
@@ -114,7 +120,7 @@
 
 ### Package structure
 
-- 32 exported functions across 16 R source files.
+- 34 exported functions across 16 R source files.
 - Three-layer architecture: HTTP retrieval (httr2) → parsing (rvest) →
   offline search, resolution, and computation (dplyr/tidyr).
 - Two-layer caching: filesystem cache for raw HTTP responses (memoise),

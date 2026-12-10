@@ -49,6 +49,8 @@
 <div class="section level3">
 <h3 id="changes-0-2-0">Changes<a class="anchor" aria-label="anchor" href="#changes-0-2-0"></a></h3>
 <ul><li>
+<code><a href="../reference/ddd_availability.html">ddd_availability()</a></code> adds <code>without_ddd</code> (<code>total_substances - with_ddd</code>). <code><a href="../reference/ddd_route_reference.html">ddd_route_reference()</a></code> puts each route’s DDD in a reference route’s unit and reports the ratio to that route. <code><a href="../reference/atc_branch_counts.html">atc_branch_counts()</a></code> counts Level-5 substances on each code in a branch.</li>
+<li>
 <code><a href="../reference/normalize_atc_code.html">normalize_atc_code()</a></code> removes separators, so <code>"X01-AA-01"</code> becomes <code>"X01AA01"</code>.</li>
 <li>
 <code><a href="../reference/ddd_route_comparison.html">ddd_route_comparison()</a></code> accepts several Level 4 or 5 codes and returns one table, ordered by code and route. <code><a href="../reference/ddd_route_counts.html">ddd_route_counts()</a></code>, <code><a href="../reference/atc_code_counts.html">atc_code_counts()</a></code>, and <code><a href="../reference/ddd_unit_counts.html">ddd_unit_counts()</a></code> summarise administration routes, hierarchy levels, and DDD unit families.</li>
@@ -105,7 +107,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="package-structure-0-2-0">Package structure<a class="anchor" aria-label="anchor" href="#package-structure-0-2-0"></a></h3>
-<ul><li>32 exported functions across 16 R source files.</li>
+<ul><li>34 exported functions across 16 R source files.</li>
 <li>Three-layer architecture: HTTP retrieval (httr2) → parsing (rvest) → offline search, resolution, and computation (dplyr/tidyr).</li>
 <li>Two-layer caching: filesystem cache for raw HTTP responses (memoise), in-memory search database from cached CSV files.</li>
 <li>Test suite with synthetic test fixtures (no WHO data distributed with tests).</li>
