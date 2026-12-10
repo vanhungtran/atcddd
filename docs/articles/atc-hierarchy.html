@@ -206,10 +206,9 @@ document.addEventListener('keydown',function(e){if(!lbx.classList.contains('open
 </script><div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>The ATC hierarchy is a five-level tree that classifies every drug
-from broad anatomical group down to individual chemical substance.
-Navigating this tree is essential for pharmacoepidemiology — you need to
-answer questions like:</p>
+<p>Level names are in the Getting Started vignette. This page walks one
+cardiovascular path and the nervous-system branch. Typical
+questions:</p>
 <ul>
 <li><em>“Which drugs belong to the beta-blocker class?”</em></li>
 <li><em>“What are the children of the statin subclass?”</em></li>
@@ -228,12 +227,10 @@ hierarchy using <code>atcddd</code>.</p>
 <div class="section level2">
 <h2 id="loading-the-offline-database">Loading the Offline Database<a class="anchor" aria-label="anchor" href="#loading-the-offline-database"></a>
 </h2>
-<p>First, download the WHO ATC/DDD Index to your local cache (one-time
-setup), then load it into memory:</p>
+<p>Load the cache from Getting Started. The download runs only when that
+cache is missing.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://vanhungtran.github.io/atcddd/">atcddd</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Download data if not already cached</span></span>
+<code class="sourceCode R"><span><span class="co"># Download data if not already cached</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/atc_load_db.html">atc_load_db</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span></span>
@@ -259,7 +256,8 @@ setup), then load it into memory:</p>
 <div class="section level2">
 <h2 id="understanding-atc-levels">Understanding ATC Levels<a class="anchor" aria-label="anchor" href="#understanding-atc-levels"></a>
 </h2>
-<p>The five levels form a strict tree:</p>
+<p>The level names are in Getting Started. The codes below are the path
+this page uses:</p>
 <pre><code>Level 1:  C                   (1 char)      Cardiovascular system
 Level 2:  C10                 (3 chars)     Lipid modifying agents
 Level 3:  C10A                (4 chars)     Lipid modifying agents, plain

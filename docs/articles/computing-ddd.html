@@ -224,10 +224,8 @@ international units</li>
 <strong>Different routes</strong> — oral, parenteral, rectal,
 transdermal</li>
 </ul>
-<p>The <strong>Defined Daily Dose (DDD)</strong> solves this. By
-expressing every prescription in a common unit — <em>the assumed average
-maintenance dose per day for an adult</em> — you can meaningfully
-aggregate and compare drug utilisation.</p>
+<p>Each row is then expressed as a DDD. The definition is in the Getting
+Started vignette.</p>
 <p>This vignette walks you through the practical workflow:</p>
 <ol style="list-style-type: decimal">
 <li>Computing DDDs from raw prescription records</li>
@@ -244,13 +242,10 @@ aggregate and compare drug utilisation.</p>
 <div class="section level2">
 <h2 id="setup-and-data-loading">Setup and Data Loading<a class="anchor" aria-label="anchor" href="#setup-and-data-loading"></a>
 </h2>
-<p>Download the WHO ATC/DDD Index to your local cache (one-time setup),
-then load it into memory. Subsequent sessions load from cache without
-internet:</p>
+<p>Load the cache from Getting Started. The download runs only when that
+cache is missing.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://vanhungtran.github.io/atcddd/">atcddd</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Download data if not already cached</span></span>
+<code class="sourceCode R"><span><span class="co"># Download data if not already cached</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/atc_load_db.html">atc_load_db</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span></span>
@@ -265,10 +260,6 @@ internet:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Cached data: %d ATC codes, %d DDD entries"</span>,</span>
 <span>            <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">atc_codes</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">atc_ddd</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Cached data: 6982 ATC codes, 6218 DDD entries</span></span></code></pre></div>
-<blockquote>
-<p>Once downloaded, data persist in your local cache. All subsequent
-analysis works offline.</p>
-</blockquote>
 <hr>
 </div>
 <div class="section level2">
@@ -542,9 +533,9 @@ prescription would be miscalculated by a factor of three.</p>
 <div class="section level2">
 <h2 id="handling-missing-ddds">Handling Missing DDDs<a class="anchor" aria-label="anchor" href="#handling-missing-ddds"></a>
 </h2>
-<p>Not every drug has a WHO DDD assignment. This is by design — the WHO
-deliberately withholds DDDs for certain categories (topicals,
-combinations, vaccines, etc.).</p>
+<p>Not every drug has a WHO DDD. The category table is in
+<code><a href="../articles/ddd-analysis.html">vignette("ddd-analysis", package = "atcddd")</a></code>.
+<code><a href="../reference/compute_ddd.html">compute_ddd()</a></code> returns <code>NA</code> for those rows.</p>
 <div class="section level3">
 <h3 id="ddd-coverage-in-the-bundled-data">DDD Coverage in the Bundled Data<a class="anchor" aria-label="anchor" href="#ddd-coverage-in-the-bundled-data"></a>
 </h3>

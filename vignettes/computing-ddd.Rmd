@@ -45,9 +45,8 @@ The challenge is that prescriptions come in many forms:
 - **Different units** — milligrams, grams, micrograms, international units
 - **Different routes** — oral, parenteral, rectal, transdermal
 
-The **Defined Daily Dose (DDD)** solves this. By expressing every prescription
-in a common unit — *the assumed average maintenance dose per day for an adult* —
-you can meaningfully aggregate and compare drug utilisation.
+Each row is then expressed as a DDD. The definition is in the Getting Started
+vignette.
 
 This vignette walks you through the practical workflow:
 
@@ -66,12 +65,10 @@ library(dplyr)
 
 # Setup and Data Loading
 
-Download the WHO ATC/DDD Index to your local cache (one-time setup), then
-load it into memory. Subsequent sessions load from cache without internet:
+Load the cache from Getting Started. The download runs only when that cache
+is missing.
 
 ```{r load_data}
-library(atcddd)
-
 # Download data if not already cached
 tryCatch(
   atc_load_db(),
@@ -87,9 +84,6 @@ atc_ddd   <- db$ddd
 cat(sprintf("Cached data: %d ATC codes, %d DDD entries",
             nrow(atc_codes), nrow(atc_ddd)))
 ```
-
-> Once downloaded, data persist in your local cache. All subsequent analysis
-> works offline.
 
 ---
 
@@ -275,9 +269,9 @@ would be miscalculated by a factor of three.
 
 # Handling Missing DDDs
 
-Not every drug has a WHO DDD assignment. This is by design — the WHO
-deliberately withholds DDDs for certain categories (topicals, combinations,
-vaccines, etc.).
+Not every drug has a WHO DDD. The category table is in
+`vignette("ddd-analysis", package = "atcddd")`. `compute_ddd()` returns `NA`
+for those rows.
 
 ## DDD Coverage in the Bundled Data
 

@@ -336,7 +336,8 @@ atc_load_db()                            # Load cached data into memory
 
 | Vignette | What you'll learn |
 |----------|-------------------|
-| [Getting Started](https://vanhungtran.github.io/atcddd/articles/vignettes.html) | Install, first steps, crawl, validate |
+| [Getting Started](https://vanhungtran.github.io/atcddd/articles/vignettes.html) | ATC levels, the DDD definition, and the local cache |
+| [Overview](https://vanhungtran.github.io/atcddd/articles/atcddd-overview.html) | One example of each exported function |
 | [Navigating the ATC Hierarchy](https://vanhungtran.github.io/atcddd/articles/atc-hierarchy.html) | Parents, children, descendants, ancestry |
 | [Working with DDDs](https://vanhungtran.github.io/atcddd/articles/ddd-analysis.html) | Understanding DDD coverage and data quality |
 | [Computing DDDs](https://vanhungtran.github.io/atcddd/articles/computing-ddd.html) | Prescription data → DDDs, step by step |

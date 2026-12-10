@@ -34,9 +34,8 @@ if (file.exists(lightbox_file)) {
 
 # Introduction
 
-The ATC hierarchy is a five-level tree that classifies every drug from broad
-anatomical group down to individual chemical substance. Navigating this tree
-is essential for pharmacoepidemiology — you need to answer questions like:
+Level names are in the Getting Started vignette. This page walks one
+cardiovascular path and the nervous-system branch. Typical questions:
 
 - *"Which drugs belong to the beta-blocker class?"*
 - *"What are the children of the statin subclass?"*
@@ -56,12 +55,10 @@ library(tidyr)
 
 # Loading the Offline Database
 
-First, download the WHO ATC/DDD Index to your local cache (one-time setup),
-then load it into memory:
+Load the cache from Getting Started. The download runs only when that cache
+is missing.
 
 ```{r load_data}
-library(atcddd)
-
 # Download data if not already cached
 tryCatch(
   atc_load_db(),
@@ -88,7 +85,8 @@ cat(sprintf("Loaded %d codes across 5 levels", nrow(atc_codes)))
 
 # Understanding ATC Levels
 
-The five levels form a strict tree:
+The level names are in Getting Started. The codes below are the path this
+page uses:
 
 ```
 Level 1:  C                   (1 char)      Cardiovascular system

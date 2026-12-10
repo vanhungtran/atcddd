@@ -34,13 +34,8 @@ if (file.exists(lightbox_file)) {
 
 # Introduction
 
-The **Defined Daily Dose (DDD)** is the cornerstone of quantitative drug
-utilisation research. It is the assumed average maintenance dose per day for
-a drug used for its main indication in adults.
-
-> ⚠️ **The DDD is a technical unit of measurement — not a clinical recommendation.**
-> It enables comparisons across drugs, regions, and time, but does not tell you
-> what to prescribe for an individual patient.
+The DDD definition is in the Getting Started vignette. A DDD is a technical
+unit, not a recommended dose.
 
 This vignette covers:
 
@@ -62,12 +57,10 @@ library(stringr)
 
 # Loading the Data
 
-First, download the WHO ATC/DDD Index to your local cache (one-time setup),
-then load it into memory:
+Load the cache from Getting Started. The download runs only when that cache
+is missing.
 
 ```{r load_data}
-library(atcddd)
-
 # Download data if not already cached
 tryCatch(
   atc_load_db(),
