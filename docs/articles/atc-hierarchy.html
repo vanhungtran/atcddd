@@ -290,6 +290,17 @@ Level 5:  C10AA01             (7 chars)     simvastatin</code></pre>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Pharmacological subgroup   271   3.9</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Chemical subgroup          939  13.4</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Chemical substance        <span style="text-decoration: underline;">5</span>678  81.3</span></span></code></pre></div>
+<p><code><a href="../reference/atc_code_counts.html">atc_code_counts()</a></code> returns the same tally from the codes
+table.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/atc_code_counts.html">atc_code_counts</a></span><span class="op">(</span><span class="va">atc_codes</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 2</span></span></span>
+<span><span class="co">#&gt;   level     n</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     2    94</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     3   271</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     4   939</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>     5  <span style="text-decoration: underline;">5</span>678</span></span></code></pre></div>
 <p>Level 5 (individual substances) dominates — each anatomical group
 fans out into hundreds of specific drugs.</p>
 <hr>
@@ -302,7 +313,7 @@ fans out into hundreds of specific drugs.</p>
 <h3 id="all-statins-hmg-coa-reductase-inhibitors-c10aa">All Statins (HMG CoA Reductase Inhibitors, C10AA)<a class="anchor" aria-label="anchor" href="#all-statins-hmg-coa-reductase-inhibitors-c10aa"></a>
 </h3>
 <p>The most direct way to find a drug class is by its Level 4 code:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^C10AA"</span>, <span class="va">atc_code</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">atc_code</span>, <span class="va">atc_name</span>, <span class="va">level</span><span class="op">)</span></span>
@@ -322,7 +333,7 @@ fans out into hundreds of specific drugs.</p>
 <div class="section level3">
 <h3 id="all-beta-blocking-agents-c07">All Beta-Blocking Agents (C07)<a class="anchor" aria-label="anchor" href="#all-beta-blocking-agents-c07"></a>
 </h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get all codes under C07</span></span>
 <span><span class="va">beta_blockers</span> <span class="op">&lt;-</span> <span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^C07"</span>, <span class="va">atc_code</span><span class="op">)</span><span class="op">)</span></span>
@@ -355,13 +366,13 @@ fans out into hundreds of specific drugs.</p>
 </h3>
 <p>The new <code><a href="../reference/atc_descendants.html">atc_descendants()</a></code> function returns every code
 below a given parent:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Every descendant under the statin chemical class (C10AA)</span></span>
 <span><span class="fu"><a href="../reference/atc_descendants.html">atc_descendants</a></span><span class="op">(</span><span class="st">"C10AA"</span>, <span class="va">atc_codes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "C10AA01" "C10AA02" "C10AA03" "C10AA04" "C10AA05" "C10AA06" "C10AA07"</span></span>
 <span><span class="co">#&gt; [8] "C10AA08"</span></span></code></pre></div>
 <p>You can also limit the depth with <code>max_level</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Under cardiovascular (C) but only down to Level 3</span></span>
 <span><span class="fu"><a href="../reference/atc_descendants.html">atc_descendants</a></span><span class="op">(</span><span class="st">"C"</span>, <span class="va">atc_codes</span>, max_level <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "C01"  "C01A" "C01B" "C01C" "C01D" "C01E" "C02"  "C02A" "C02B" "C02C"</span></span>
@@ -377,7 +388,7 @@ below a given parent:</p>
 </h2>
 <p>The exported functions <code><a href="../reference/atc_level.html">atc_level()</a></code> and
 <code><a href="../reference/atc_parent.html">atc_parent()</a></code> let you reconstruct the tree:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Every code and its direct parent</span></span>
 <span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">level</span> <span class="op">&gt;=</span> <span class="fl">2</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -399,7 +410,7 @@ below a given parent:</p>
 <div class="section level3">
 <h3 id="find-all-children-of-a-specific-code">Find All Children of a Specific Code<a class="anchor" aria-label="anchor" href="#find-all-children-of-a-specific-code"></a>
 </h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Use the exported atc_children() function</span></span>
 <span><span class="fu"><a href="../reference/atc_children.html">atc_children</a></span><span class="op">(</span><span class="st">"C10AA"</span>, <span class="va">atc_codes</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "C10AA01" "C10AA02" "C10AA03" "C10AA04" "C10AA05" "C10AA06" "C10AA07"</span></span>
@@ -408,7 +419,7 @@ below a given parent:</p>
 <div class="section level3">
 <h3 id="find-the-full-ancestry-of-a-drug">Find the Full Ancestry of a Drug<a class="anchor" aria-label="anchor" href="#find-the-full-ancestry-of-a-drug"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trace_ancestry</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">code</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">parts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="va">current</span> <span class="op">&lt;-</span> <span class="va">code</span></span>
@@ -443,7 +454,7 @@ consumption by class</p>
 <h2 id="working-with-the-live-api">Working with the Live API<a class="anchor" aria-label="anchor" href="#working-with-the-live-api"></a>
 </h2>
 <p>For up-to-date data, use <code><a href="../reference/get_atc_hierarchy.html">get_atc_hierarchy()</a></code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get the complete nervous-system hierarchy (live)</span></span>
 <span><span class="va">ns_tree</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_atc_hierarchy.html">get_atc_hierarchy</a></span><span class="op">(</span><span class="st">"N"</span>, max_levels <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span></span>
@@ -462,7 +473,7 @@ which is useful for building interactive tree widgets.</p>
 <div class="section level3">
 <h3 id="how-many-drugs-in-each-group">How Many Drugs in Each Group?<a class="anchor" aria-label="anchor" href="#how-many-drugs-in-each-group"></a>
 </h3>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Count Level 5 substances per Level 1 anatomical group</span></span>
 <span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">level</span> <span class="op">==</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -498,7 +509,7 @@ therapeutic areas.</p>
 <div class="section level3">
 <h3 id="level-5-substances-per-anatomical-group">Level-5 substances per anatomical group<a class="anchor" aria-label="anchor" href="#level-5-substances-per-anatomical-group"></a>
 </h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">level</span> <span class="op">==</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">atc_code</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -531,7 +542,7 @@ the bar is the count of chemical substances.
 <div class="section level3">
 <h3 id="hierarchy-depth-within-a-branch">Hierarchy Depth Within a Branch<a class="anchor" aria-label="anchor" href="#hierarchy-depth-within-a-branch"></a>
 </h3>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^N"</span>, <span class="va">atc_code</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">level</span><span class="op">)</span></span>
@@ -555,9 +566,23 @@ Level-5 substances under that code.
 </p>
 </div>
 <p><code><a href="../reference/atc_branch_counts.html">atc_branch_counts()</a></code> returns those widths. Each block is
-one code, and the width is the number of Level-5 substances under it.
-N04 (39 substances) sits between N03 and N05; the block is too narrow
-for a label.</p>
+one code, and <code>n_substances</code> is the number of Level-5
+substances under it. The table below stops at therapeutic subgroups. The
+figure goes one level deeper. N04 (39 substances) sits between N03 and
+N05; the block is too narrow for a label.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/atc_branch_counts.html">atc_branch_counts</a></span><span class="op">(</span><span class="st">"N"</span>, <span class="va">atc_codes</span>, max_level <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 8 × 5</span></span></span>
+<span><span class="co">#&gt;   atc_code atc_name                   parent_code level n_substances</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> N        <span style="color: #BB0000;">NA</span>                         <span style="color: #BB0000;">NA</span>              1          666</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> N01      ANESTHETICS                N               2           60</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> N02      ANALGESICS                 N               2          151</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> N03      ANTIEPILEPTICS             N               2           49</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> N04      ANTI-PARKINSON DRUGS       N               2           39</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> N05      PSYCHOLEPTICS              N               2          185</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span> N06      PSYCHOANALEPTICS           N               2          125</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span> N07      OTHER NERVOUS SYSTEM DRUGS N               2           57</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -567,7 +592,7 @@ for a label.</p>
 <div class="section level3">
 <h3 id="recipe-1-find-every-drug-in-a-therapeutic-subgroup">Recipe 1: Find Every Drug in a Therapeutic Subgroup<a class="anchor" aria-label="anchor" href="#recipe-1-find-every-drug-in-a-therapeutic-subgroup"></a>
 </h3>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># All Level 5 drugs under proton-pump inhibitors (A02BC)</span></span>
 <span><span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="st">"A02BC"</span><span class="op">)</span><span class="op">$</span><span class="va">codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nchar</a></span><span class="op">(</span><span class="va">atc_code</span><span class="op">)</span> <span class="op">==</span> <span class="fl">7</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -576,7 +601,7 @@ for a label.</p>
 <div class="section level3">
 <h3 id="recipe-2-build-a-complete-class-to-drug-map">Recipe 2: Build a Complete Class-to-Drug Map<a class="anchor" aria-label="anchor" href="#recipe-2-build-a-complete-class-to-drug-map"></a>
 </h3>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Map: every Level 4 chemical class → all Level 5 substances in it</span></span>
 <span><span class="va">class_to_drug</span> <span class="op">&lt;-</span> <span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">level</span> <span class="op">==</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -607,7 +632,7 @@ for a label.</p>
 <div class="section level3">
 <h3 id="recipe-3-check-if-a-drug-belongs-to-a-class">Recipe 3: Check If a Drug Belongs to a Class<a class="anchor" aria-label="anchor" href="#recipe-3-check-if-a-drug-belongs-to-a-class"></a>
 </h3>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">drug_in_class</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">code</span>, <span class="va">class_prefix</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"^"</span>, <span class="va">class_prefix</span><span class="op">)</span>, <span class="va">code</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -643,7 +668,7 @@ DDDs are assigned to individual substances, not to classes.</p></li>
 <div class="section level2">
 <h2 id="session-information">Session Information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.1 (2026-06-24 ucrt)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>

@@ -233,6 +233,15 @@ Oral and rectal aspirin have a DDD of **3 g**, but parenteral (IV) aspirin
 has a DDD of just **1 g**. This makes sense — IV administration bypasses
 first-pass metabolism, so less drug is needed for the same effect.
 
+`ddd_route_reference()` expresses every route in the unit of a reference
+route. The oral DDD is the reference, so its ratio is 1 and the parenteral
+ratio is one third.
+
+```{r aspirin_reference}
+ddd_route_reference("N02BA01", reference = "O") %>%
+  select(adm_r, route_label, ddd, uom, is_reference, ratio)
+```
+
 ## Mixed Routes in Practice
 
 If your prescription data contains multiple administration routes, you must

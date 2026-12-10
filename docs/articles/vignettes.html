@@ -320,6 +320,16 @@ the official ATC format:</p>
 <span><span class="co">#&gt; [1] FALSE</span></span>
 <span><span class="fu"><a href="../reference/is_valid_atc_code.html">is_valid_atc_code</a></span><span class="op">(</span><span class="st">"ZZZ"</span><span class="op">)</span>        <span class="co"># bad pattern — FALSE</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
+<p><code><a href="../reference/normalize_atc_code.html">normalize_atc_code()</a></code> trims spaces, strips separators,
+and uppercases the code. Validation still requires the canonical form,
+so normalise first.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">" n02-be01 "</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "N02BE01"</span></span>
+<span><span class="fu"><a href="../reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">"N02-BE01"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "N02BE01"</span></span>
+<span><span class="fu"><a href="../reference/is_valid_atc_code.html">is_valid_atc_code</a></span><span class="op">(</span><span class="fu"><a href="../reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">"N02-BE01"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -331,7 +341,7 @@ the official ATC format:</p>
 </h3>
 <p>The <code><a href="../reference/get_atc_data.html">get_atc_data()</a></code> function provides a clean interface
 to the WHO database:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get full data for aspirin</span></span>
 <span><span class="va">aspirin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_atc_data.html">get_atc_data</a></span><span class="op">(</span><span class="st">"N02BA01"</span><span class="op">)</span></span>
 <span><span class="va">aspirin</span></span>
@@ -348,7 +358,7 @@ to the WHO database:</p>
 <h3 id="low-level-crawling-advanced">Low-Level Crawling (Advanced)<a class="anchor" aria-label="anchor" href="#low-level-crawling-advanced"></a>
 </h3>
 <p>For more control, use <code><a href="../reference/atc_crawl.html">atc_crawl()</a></code> directly:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Crawl dermatological drugs (ATC group D)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span></span>
 <span>  roots     <span class="op">=</span> <span class="st">"D"</span>,</span>
@@ -373,7 +383,7 @@ to the WHO database:</p>
 </h2>
 <p>The <code><a href="../reference/get_atc_hierarchy.html">get_atc_hierarchy()</a></code> function returns the full
 parent-child tree:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get complete hierarchy under analgesics (N02)</span></span>
 <span><span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_atc_hierarchy.html">get_atc_hierarchy</a></span><span class="op">(</span><span class="st">"N02"</span><span class="op">)</span></span>
 <span></span>
@@ -400,7 +410,7 @@ sub-classifications below it</li>
 expected.</strong> The WHO does not assign DDDs to several categories of
 medicines. Understanding <em>why</em> prevents false conclusions when NA
 values appear in your data.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Systemic antibiotics — most WILL have DDD values</span></span>
 <span><span class="va">abx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="st">"J01AA"</span>, rate <span class="op">=</span> <span class="fl">0.5</span>, max_codes <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Systemic antibiotics with DDD:"</span>,</span>
@@ -450,7 +460,7 @@ values appear in your data.</p>
 <div class="section level3">
 <h3 id="save-to-csv">Save to CSV<a class="anchor" aria-label="anchor" href="#save-to-csv"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="st">"D"</span>, max_codes <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_write_csv.html">atc_write_csv</a></span><span class="op">(</span><span class="va">res</span>, dir <span class="op">=</span> <span class="st">"output"</span>, stamp <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co"># Creates:</span></span>
@@ -460,7 +470,7 @@ values appear in your data.</p>
 <div class="section level3">
 <h3 id="generate-reproducibility-manifests">Generate Reproducibility Manifests<a class="anchor" aria-label="anchor" href="#generate-reproducibility-manifests"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Each manifest includes SHA256 checksums for every file</span></span>
 <span><span class="fu"><a href="../reference/atc_write_manifest.html">atc_write_manifest</a></span><span class="op">(</span><span class="va">paths</span><span class="op">)</span></span>
 <span><span class="co"># Creates: output/MANIFEST.csv</span></span></code></pre></div>
@@ -474,7 +484,7 @@ analysis used — critical for reproducible pharmacoepidemiology.</p>
 </h2>
 <p>Download the WHO ATC/DDD Index once, then load from cache for offline
 use:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://vanhungtran.github.io/atcddd/">atcddd</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Download data if not already cached</span></span>
@@ -507,7 +517,7 @@ use:</p>
 <div class="section level3">
 <h3 id="search-drug-names-offline">Search Drug Names Offline<a class="anchor" aria-label="anchor" href="#search-drug-names-offline"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Find all codes containing "paracetamol"</span></span>
 <span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"paracetamol"</span>, <span class="va">atc_name</span>, ignore.case <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
@@ -546,7 +556,7 @@ use:</p>
 <div class="section level2">
 <h2 id="analysis-example-ddd-availability-by-route">Analysis Example: DDD Availability by Route<a class="anchor" aria-label="anchor" href="#analysis-example-ddd-availability-by-route"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Analyse DDD patterns across administration routes</span></span>
 <span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">adm_r</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">"NA"</span> <span class="op">&amp;</span> <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">""</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -571,7 +581,7 @@ use:</p>
 <div class="section level2">
 <h2 id="analysis-example-hierarchy-distribution">Analysis Example: Hierarchy Distribution<a class="anchor" aria-label="anchor" href="#analysis-example-hierarchy-distribution"></a>
 </h2>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The cached codes table stores levels 2-5 (Level-1 letters are not rows).</span></span>
 <span><span class="va">atc_codes</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fu"><a href="../reference/atc_level.html">atc_level</a></span><span class="op">(</span><span class="va">atc_code</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -601,7 +611,7 @@ chemical entities.</p>
 <h3 id="rate-limiting">Rate Limiting<a class="anchor" aria-label="anchor" href="#rate-limiting"></a>
 </h3>
 <p>Always use appropriate delays to respect WHO server resources:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Conservative: 1 request per second</span></span>
 <span><span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>rate <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
 <span></span>
@@ -614,7 +624,7 @@ chemical entities.</p>
 <p>The package caches HTTP responses automatically via
 <strong>memoise</strong>. Repeated requests for the same URL return
 cached data instantly:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># First run: fetches from WHO (slow)</span></span>
 <span><span class="va">res1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="st">"D"</span>, max_codes <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span></span>
@@ -628,7 +638,7 @@ cached data instantly:</p>
 </h3>
 <p>For any published analysis, generate a checksum manifest so reviewers
 can verify your data:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"C"</span>, <span class="st">"N"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/atc_write_csv.html">atc_write_csv</a></span><span class="op">(</span><span class="va">res</span>, dir <span class="op">=</span> <span class="st">"data"</span>, stamp <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/atc_write_manifest.html">atc_write_manifest</a></span><span class="op">(</span><span class="va">paths</span><span class="op">)</span></span></code></pre></div>
@@ -695,7 +705,7 @@ for testing</td>
 <div class="section level2">
 <h2 id="session-information">Session Information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.1 (2026-06-24 ucrt)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>

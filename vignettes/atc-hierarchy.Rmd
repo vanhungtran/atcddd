@@ -117,6 +117,12 @@ atc_codes %>%
   select(label, n, pct)
 ```
 
+`atc_code_counts()` returns the same tally from the codes table.
+
+```{r code_counts}
+atc_code_counts(atc_codes)
+```
+
 Level 5 (individual substances) dominates — each anatomical group fans out
 into hundreds of specific drugs.
 
@@ -281,9 +287,14 @@ knitr::include_graphics("fig-branch-n.png")
 knitr::include_graphics("fig-branch-icicle.png")
 ```
 
-`atc_branch_counts()` returns those widths. Each block is one code, and the
-width is the number of Level-5 substances under it. N04 (39 substances) sits
-between N03 and N05; the block is too narrow for a label.
+`atc_branch_counts()` returns those widths. Each block is one code, and
+`n_substances` is the number of Level-5 substances under it. The table below
+stops at therapeutic subgroups. The figure goes one level deeper. N04
+(39 substances) sits between N03 and N05; the block is too narrow for a label.
+
+```{r branch_counts}
+atc_branch_counts("N", atc_codes, max_level = 2)
+```
 
 ---
 

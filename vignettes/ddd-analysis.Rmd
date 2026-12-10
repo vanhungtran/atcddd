@@ -147,8 +147,15 @@ knitr::include_graphics("fig-route-reference.png")
 
 The split bar uses `without_ddd` from `ddd_availability()`. The solid part is
 substances with a DDD and the pale part is substances without one.
-`ddd_route_reference()` puts every route of one substance on the scale of a
-reference route. For sumatriptan the reference is oral, 50 mg.
+
+`ddd_route_reference()` puts every route on the scale of one reference route.
+For sumatriptan the reference is oral, 50 mg. Parenteral is 0.12 times that
+dose.
+
+```{r route_reference}
+ddd_route_reference("N02CC01", data = atc_ddd, reference = "O") %>%
+  select(atc_name, adm_r, route_label, ddd, uom, is_reference, ratio)
+```
 
 **Interpretation**:
 
@@ -289,6 +296,14 @@ people in the population use one DDD of paracetamol.
 
 # DDD by Route of Administration
 
+`ddd_route_counts()` counts substances that have a DDD, by anatomical group
+and route. The nervous-system rows:
+
+```{r route_counts}
+ddd_route_counts(atc_ddd) %>%
+  filter(anatomical_group == "N")
+```
+
 Different routes often have different DDDs for the same drug:
 
 ```{r ddd_by_route}
@@ -355,6 +370,10 @@ ACE inhibitors need milligrams.
 ---
 
 # DDD Unit Distribution
+
+```{r ddd_unit_families}
+ddd_unit_counts(atc_ddd)
+```
 
 ```{r ddd_units}
 # What units do DDDs use?

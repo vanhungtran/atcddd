@@ -99,6 +99,15 @@ is_valid_atc_code("N02BE011")   # too long — FALSE
 is_valid_atc_code("ZZZ")        # bad pattern — FALSE
 ```
 
+`normalize_atc_code()` trims spaces, strips separators, and uppercases the
+code. Validation still requires the canonical form, so normalise first.
+
+```{r normalize}
+normalize_atc_code(" n02-be01 ")
+normalize_atc_code("N02-BE01")
+is_valid_atc_code(normalize_atc_code("N02-BE01"))
+```
+
 ---
 
 # Retrieving ATC Data
