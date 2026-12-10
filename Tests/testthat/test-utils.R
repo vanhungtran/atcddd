@@ -26,6 +26,22 @@ test_that("normalize_atc_code: vectorised over multiple codes", {
   expect_equal(result, c("X01AA01", "X02AA02"))
 })
 
+test_that("normalize_atc_code: strips separators", {
+  expect_equal(normalize_atc_code("X01-AA-01"), "X01AA01")
+  expect_equal(normalize_atc_code("x01-aa-01"), "X01AA01")
+  expect_equal(normalize_atc_code("X01 AA 01"), "X01AA01")
+  expect_equal(normalize_atc_code("X01.AA.01"), "X01AA01")
+  expect_equal(normalize_atc_code("  x01-aa-01  "), "X01AA01")
+})
+
+test_that("normalize_atc_code: keeps missing values", {
+  expect_equal(normalize_atc_code(NA_character_), NA_character_)
+  expect_equal(
+    normalize_atc_code(c("n02-be-01", NA_character_)),
+    c("N02BE01", NA_character_)
+  )
+})
+
 # ---------------------------------------------------------------------------
 # is_valid_atc_code()
 # ---------------------------------------------------------------------------

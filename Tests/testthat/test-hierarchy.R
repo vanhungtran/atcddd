@@ -35,9 +35,11 @@ test_that("atc_level: returns correct level for all 5 ATC levels", {
   expect_equal(atc_level("X01AA01"), 5L)
 })
 
-test_that("atc_level: handles lowercase and whitespace", {
+test_that("atc_level: handles lowercase, whitespace, and separators", {
   expect_equal(atc_level("x01aa01"), 5L)
   expect_equal(atc_level("  X01AA01  "), 5L)
+  expect_equal(atc_level("X01-AA-01"), 5L)
+  expect_equal(atc_parent("X01-AA-01"), "X01AA")
 })
 
 test_that("atc_level: returns NA for invalid codes", {
