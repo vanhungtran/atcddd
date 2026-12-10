@@ -67,13 +67,15 @@ BANDS = [
     {
         "fill": "#F5D7DF", "rail": "#FBF4F4", "acc": MAROON, "bord": MAROON,
         "title": "Core R\nfunctions",
-        "blurb": "search, resolve,\nhierarchy, DDD,\nmanifest",
+        "blurb": "search, resolve,\nhierarchy, DDD,\nroutes",
         "band": "4 · Core R functions",
         "fns": [
-            "atc_download()", "atc_load_db()", "search_drug()", "fuzzy_match_drug()",
-            "resolve_atc()", "resolve_batch()", "atc_from_text()",
-            "atc_children()", "atc_descendants()", "compute_ddd()", "compute_did()",
-            "ddd_availability()", "ddd_route_comparison()", "atc_manifest()",
+            "normalize_atc_code()", "search_drug()", "fuzzy_match_drug()",
+            "resolve_atc()", "resolve_batch()",
+            "atc_children()", "atc_descendants()", "atc_branch_counts()",
+            "compute_ddd()", "compute_did()",
+            "ddd_availability()", "ddd_route_comparison()", "ddd_route_reference()",
+            "ddd_route_counts()", "ddd_unit_counts()",
         ],
     },
     {
@@ -93,7 +95,7 @@ BANDS = [
             ("DDD lookup", "dose / DDD\nroute-specific"),
             ("DID", "1000 × ΣDDD\n/ (P × D)"),
             ("Unit convert", "compatible\nfamilies"),
-            ("Coverage", "ddd_availability()"),
+            ("Coverage", "with and without\na DDD"),
         ],
     },
     {
@@ -377,8 +379,7 @@ def main():
 
         elif i == 3:
             fns = b["fns"]
-            # 3 rows × 5 (last row shorter) — larger chips, vertically centered
-            rows = [fns[0:5], fns[5:10], fns[10:14]]
+            rows = [fns[0:5], fns[5:10], fns[10:15]]
             gap_x, gap_y = 12, 16
             chip_h = 96
             footer_h = 48
@@ -391,12 +392,12 @@ def main():
                     fx0 = bx0 + 28 + k * (cw + gap_x)
                     fy0 = start_y + r * (chip_h + gap_y)
                     rounded(draw, [fx0, fy0, fx0 + cw, fy0 + chip_h], "#FCE8E8", MAROON, 2, 16)
-                    ff = f_fn_sm if len(lab) > 20 else f_fn
+                    ff = f_fn if f_fn.getlength(lab) <= cw - 28 else f_fn_sm
                     text_center(draw, (fx0 + cw / 2, fy0 + chip_h / 2), lab, ff, MAROON)
             text_center(
                 draw, ((bx0 + bx1) / 2, inner_bot - 20),
-                "+ atc_add_synonym()    preprocess_drug_name()    atc_resolve_view()",
-                f_card_b, BODY,
+                "atc_from_text()   ·   atc_code_counts()   ·   atc_add_synonym()   ·   preprocess_drug_name()   ·   atc_resolve_view()",
+                f_foot, BODY,
             )
 
         elif i == 4:
