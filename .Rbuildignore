@@ -25,6 +25,7 @@
 ^.codegraph$
 ^.claude$
 ^man/figures/generate_readme_plots\.R$
+^man/figures/generate_vignette_plots\.R$
 ^\.zenodo\.json$
 ^zenodo$
 ^manuscript$

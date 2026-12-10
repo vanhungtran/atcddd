@@ -277,60 +277,15 @@ atc_ddd %>%
 
 # Analysis Example: Hierarchy Distribution
 
-```{r hierarchy_viz, fig.width=8, fig.height=5}
-# Classify codes by level
+```{r hierarchy_counts}
+# The cached codes table stores levels 2-5 (Level-1 letters are not rows).
 atc_codes %>%
-  mutate(
-    code_len = nchar(atc_code),
-    level = case_when(
-      code_len == 1 ~ "Level 1\n(Anatomical)",
-      code_len == 3 ~ "Level 2\n(Therapeutic)",
-      code_len == 4 ~ "Level 3\n(Pharmacological)",
-      code_len == 5 ~ "Level 4\n(Chemical)",
-      code_len == 7 ~ "Level 5\n(Substance)",
-      TRUE         ~ "Other"
-    )
-  ) %>%
-  filter(level != "Other") %>%
-  count(level) %>%
-  mutate(level = factor(level, levels = c(
-    "Level 1\n(Anatomical)", "Level 2\n(Therapeutic)",
-    "Level 3\n(Pharmacological)", "Level 4\n(Chemical)",
-    "Level 5\n(Substance)"
-  ))) %>%
-  ggplot(aes(x = level, y = n, fill = level)) +
-  geom_col(width = 0.7) +
-  geom_text(aes(label = scales::comma(n)), vjust = -0.45, size = 3.8) +
-  scale_fill_manual(values = c(
-    "Level 1\n(Anatomical)" = "#00A087",
-    "Level 2\n(Therapeutic)" = "#4DBBD5",
-    "Level 3\n(Pharmacological)" = "#E64B35",
-    "Level 4\n(Chemical)" = "#F39B7F",
-    "Level 5\n(Substance)" = "#3C5488"
-  )) +
-  scale_y_continuous(
-    expand = expansion(mult = c(0, 0.14)),
-    labels = scales::comma
-  ) +
-  coord_cartesian(clip = "off") +
-  labs(
-    title    = "Distribution of ATC Codes by Hierarchy Level",
-    subtitle = paste("Cached WHO data snapshot:", nrow(atc_codes), "total codes"),
-    x        = NULL,
-    y        = "Number of Codes",
-    caption  = "Source: WHO ATC/DDD Index"
-  ) +
-  theme_bw(base_size = 12) +
-  theme(
-    legend.position = "none",
-    panel.grid = element_blank(),
-    panel.border = element_blank(),
-    axis.line = element_line(colour = "#333333", linewidth = 0.4),
-    plot.title      = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle   = element_text(hjust = 0.5, color = "grey40"),
-    plot.background = element_rect(fill = "white", colour = NA),
-    plot.margin = margin(16, 14, 8, 8)
-  )
+  mutate(level = atc_level(atc_code)) %>%
+  count(level)
+```
+
+```{r hierarchy_viz, echo = FALSE, out.width = "100%", fig.cap = "ATC codes by hierarchy level in the local WHO cache. The bar label is the number of codes."}
+knitr::include_graphics("fig-hierarchy.png")
 ```
 
 This pyramid shape is characteristic — one Level 1 root produces many Level 5
