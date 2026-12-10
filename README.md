@@ -121,199 +121,157 @@ The WHO ATC classification organises every drug into a 5-level tree, from broad 
 
 ---
 
-## 🎨 Visualising the WHO ATC/DDD Index
 
-### How many drugs have a Defined Daily Dose?
+## Functions
 
-![DDD Coverage](man/figures/readme-ddd-coverage-v2.png)
+`atc_download()` stores the WHO index on this machine. `atc_load_db()` reads that cache. The tables below are one local cache: 6,982 codes and 6,218 DDD rows. Level-1 letters are not rows in the codes table.
 
-### Which drugs actually have DDDs?
+### `normalize_atc_code()` and `is_valid_atc_code()`
 
-39.2% of Level-5 substances have an assigned DDD. Each tile is 1% of those substances.
+`normalize_atc_code()` trims spaces, strips separators, and uppercases. `is_valid_atc_code()` accepts only the canonical form, so normalise first. `is_valid_atc()` is the same check.
 
-![DDD Waffle](man/figures/readme-ddd-waffle.png)
+| Input | `normalize_atc_code()` | `is_valid_atc_code()` on the input |
+|-------|------------------------|-------------------------------------|
+| ` n02be01 ` | `N02BE01` | FALSE |
+| `X01-AA-01` | `X01AA01` | FALSE |
+| `N02BE01` | `N02BE01` | TRUE |
 
-### How the ATC tree fans out
+### `resolve_batch()`
 
-![ATC Pyramid](man/figures/readme-atc-pyramid-v2.png)
+`resolve_batch()` maps names to one ATC code, offline, after the download. `resolve_atc()` is the single-name form. `search_drug()`, `fuzzy_match_drug()`, `atc_from_text()`, `atc_add_synonym()`, `preprocess_drug_name()`, and `atc_resolve_view()` use the same cache.
 
-### ATC Level 1 → Level 2: anatomical to therapeutic
+| Query | ATC code | Name | DDD | Route |
+|-------|----------|------|-----|-------|
+| aspirin | `N02BA01` | acetylsalicylic acid | 3 g | O |
+| lipitor | `C10AA05` | atorvastatin | 20 mg | O |
 
-The 14 anatomical groups do not branch equally: Level-2 subgroups range from 3 to 16.
+### `atc_code_counts()`
 
-![ATC L1L2](man/figures/readme-atc-l1l2.png)
+Codes stored in the cache, by level.
 
-### How many substances sit in each group?
+![Codes at each ATC level in the local cache](man/figures/readme-atc-pyramid-v2.png)
 
-Level-5 substance counts range from 92 in the hormonal group to 706 in the alimentary tract.
+| Level | Codes |
+|-------|------:|
+| 2 | 94 |
+| 3 | 271 |
+| 4 | 939 |
+| 5 | 5,678 |
 
-![ATC Substances](man/figures/readme-atc-substances.png)
+### `atc_children()`, `atc_parent()`, and `atc_level()`
 
-### DDD coverage × route, across all drug classes
+`atc_children("C10AA", codes)` returns the statins. `atc_parent("N02BE01")` is `N02BE`. `atc_level("N02BE01")` is 5. `atc_descendants()` returns every code under a parent.
 
-![DDD Heatmap](man/figures/readme-ddd-heatmap-v2.png)
+| ATC code | Name |
+|----------|------|
+| `C10AA01` | simvastatin |
+| `C10AA02` | lovastatin |
+| `C10AA03` | pravastatin |
+| `C10AA04` | fluvastatin |
+| `C10AA05` | atorvastatin |
+| `C10AA06` | cerivastatin |
+| `C10AA07` | rosuvastatin |
+| `C10AA08` | pitavastatin |
 
-### Which unit is a DDD written in?
+### `atc_branch_counts()`
 
-96% of assigned DDDs use a mass unit (mg, g, or mcg).
+`n_substances` is the number of Level-5 codes under each node. The figure is the nervous-system branch. The table is the level-2 rows. The root `N` has 666 substances.
 
-![DDD units](man/figures/readme-ddd-units.png)
+![Nervous-system subgroups. Block width is the Level-5 count.](man/figures/readme-branch-icicle.png)
 
-### How many routes does a substance have?
+| Code | Name | Level-5 substances |
+|------|------|-------------------:|
+| `N01` | ANESTHETICS | 60 |
+| `N02` | ANALGESICS | 151 |
+| `N03` | ANTIEPILEPTICS | 49 |
+| `N04` | ANTI-PARKINSON DRUGS | 39 |
+| `N05` | PSYCHOLEPTICS | 185 |
+| `N06` | PSYCHOANALEPTICS | 125 |
+| `N07` | OTHER NERVOUS SYSTEM DRUGS | 57 |
 
-81% of substances with an administration route have only one, and the rest have two or more.
+### `ddd_availability()`
 
-![Route counts](man/figures/readme-ddd-nroutes.png)
+Share of Level-5 substances with a DDD. `without_ddd` is the remainder. The pale part of each bar is that remainder.
 
-### How does each anatomical group fan out?
+![Substances with a DDD (solid) and without one (pale), by anatomical group](man/figures/readme-coverage-split.png)
 
-Code counts rise from level 2 to level 5 in every anatomical group, and that rise is uneven.
+| Group | Substances | With a DDD | Without | Percent |
+|-------|----------:|-----------:|--------:|--------:|
+| H | 93 | 58 | 35 | 62.4 |
+| N | 666 | 378 | 288 | 56.8 |
+| J | 615 | 344 | 271 | 55.9 |
+| R | 401 | 190 | 211 | 47.4 |
+| G | 291 | 131 | 160 | 45.0 |
+| M | 243 | 106 | 137 | 43.6 |
+| C | 657 | 285 | 372 | 43.4 |
+| A | 706 | 301 | 405 | 42.6 |
+| L | 562 | 236 | 326 | 42.0 |
+| B | 270 | 105 | 165 | 38.9 |
+| P | 139 | 50 | 89 | 36.0 |
+| V | 326 | 19 | 307 | 5.8 |
+| D | 395 | 16 | 379 | 4.1 |
+| S | 316 | 11 | 305 | 3.5 |
 
-![ATC Fanout](man/figures/readme-atc-fanout.png)
+### `ddd_route_reference()`
 
-### The ATC hierarchy as a network
+Every route of one substance, on the scale of a reference route. For sumatriptan (`N02CC01`) the reference is oral, 50 mg. `ddd_route_comparison()` returns the same rows without the ratio.
 
-Every ATC code is a node in a beautiful bipartite tree — from 14 anatomical roots branching into thousands of substances. These visualisations show the hierarchy from multiple angles:
+![Sumatriptan routes on the oral DDD scale. The line is 50 mg.](man/figures/readme-route-reference.png)
 
-<br>
+| Route | DDD | Ratio to oral |
+|-------|-----|--------------:|
+| Oral | 50 mg | 1 |
+| Nasal | 20 mg | 0.40 |
+| Parenteral | 6 mg | 0.12 |
+| Rectal | 25 mg | 0.50 |
 
-| 🧬 Hierarchy Fan-out | 📊 Level 1 → Level 2 Distribution |
-|:---:|:---:|
-| ![ATC Fanout](man/figures/readme-atc-fanout.png) | ![ATC Treemap](man/figures/readme-atc-treemap.png) |
-| Levels 2–5 within each anatomical group | 14 groups branch into therapeutic subgroups |
+### `ddd_route_counts()`
 
-| 💊 Substances per Group | 🔬 Cardiovascular System (igraph) |
-|:---:|:---:|
-| ![ATC Substances](man/figures/readme-atc-substances.png) | ![CV igraph](man/figures/atc-network-igraph.png) |
-| Level-5 chemical substances by anatomical group | 830 connections, Fruchterman-Reingold layout |
+Substances that have a DDD, by anatomical group and route.
 
-| 🌐 All ATC Groups (L1–L4) | 🧠 Nervous System (igraph) |
-|:---:|:---:|
-| ![Full igraph](man/figures/atc-network-full.png) | ![Nervous igraph](man/figures/atc-network-nervous.png) |
-| 445 connections across all 14 anatomical groups | 787 connections in the nervous system branch |
+![DDD coverage by anatomical group and route](man/figures/readme-ddd-heatmap-v2.png)
 
-| 🫀 CV Top Level | 🎵 ATC Level 1 → Level 2 |
-|:---:|:---:|
-| ![CV L1L2](man/figures/atc-network-ggraph-v2.png) | ![ATC Chord](man/figures/atc-network-chord-v2.png) |
-| L1→L2: 14 groups → therapeutic subgroups | Each anatomical group connects to multiple subgroups |
+### `ddd_unit_counts()`
 
-| 🔥 Drug × Gene Heatmap | 🫧 Gene × Drug-Class Dot Matrix |
-|:---:|:---:|
-| ![ATC Heatmap](man/figures/atc-network-heatmap-v2.png) | ![ATC Dot Matrix](man/figures/atc-network-dotmatrix-v2.png) |
-| Therapeutic × pharmacological interaction matrix | Each dot = a parent–child ATC connection |
+Mass (mg, g, mcg) is 2,663 of the 2,767 DDD rows in this cache.
 
-These networks show how 14 anatomical roots branch into therapeutic subgroups, chemical classes, and 6,982 individual substances — all from a single table of parent–child relationships.
+![Unit families of assigned DDDs](man/figures/readme-ddd-units.png)
 
----
+| Family | DDD rows | Substances |
+|--------|--------:|-----------:|
+| mass | 2,663 | 2,137 |
+| unit | 91 | 83 |
+| volume | 8 | 8 |
+| tablet | 2 | 2 |
+| lsu | 2 | 1 |
+| mmol | 1 | 1 |
 
-## 🔍 What Can You Do?
+### `compute_ddd()` and `compute_did()`
 
-<details>
-<summary><b>🔍 Drug Name Search & Resolution</b> — <i>Your everyday workflow</i></summary>
-<br>
+100 tablets of 500 mg aspirin, and 30 tablets of 20 mg atorvastatin, both oral.
 
-| Function | What it does |
-|----------|-------------|
-| `resolve_atc("aspirin")` | Drug name → ATC code + DDD. Works offline. |
-| `resolve_batch(c("a", "b"))` | Vectorised resolution for many drugs at once |
-| `search_drug("statin")` | Ranked search: synonym → exact → prefix → substring |
-| `fuzzy_match_drug("asprin")` | Levenshtein distance for typos |
-| `atc_from_text("...")` | Extract drug names from clinical notes |
-| `atc_add_synonym("eliquis", "B01AF02")` | Add your own brand name mappings |
+| ATC code | Quantity | Strength | DDD | DDD ratio |
+|----------|--------:|----------|-----|----------:|
+| `N02BA01` | 100 | 500 mg | 3 g | 16.7 |
+| `C10AA05` | 30 | 20 mg | 20 mg | 30 |
 
-```r
-# Your daily workflow — offline, instant
-resolve_batch(c("aspirin", "lipitor", "metformin"), source = "local")
-```
+`compute_did()` on those two rows, for a population of 10,000 over 30 days, is 0.156 DDD per 1,000 inhabitants per day (46.7 DDD in total).
 
-</details>
+### Live retrieval and export
 
-<details>
-<summary><b>💊 DDD Computation</b> — <i>From prescriptions to Defined Daily Doses</i></summary>
-<br>
+| Function | What it returns |
+|----------|-----------------|
+| `atc_download()` | WHO index, written to the user cache |
+| `atc_load_db()` | Cached codes and DDD tables |
+| `atc_load_common_names()` | Packaged brand and synonym patterns |
+| `atc_roots_default()` | The 14 Level-1 letters |
+| `atc_crawl()` | Codes and DDD rows for selected roots |
+| `get_atc_data()` | Live rows for one code, or its children |
+| `get_atc_hierarchy()` | Live parent-child tree |
+| `atc_write_csv()` | Stamped CSV files |
+| `atc_manifest()` / `atc_write_manifest()` | SHA256 checksums for those files |
 
-| Function | What it does |
-|----------|-------------|
-| `compute_ddd()` | Convert prescription data into DDDs per drug |
-| `compute_did()` | DDDs per 1000 inhabitants per day (DID) |
-| `ddd_availability()` | Which groups have DDDs assigned |
-| `ddd_route_comparison("N02BE01")` | Compare DDDs across administration routes |
-| `ddd_route_counts()` | Substances by anatomical group and route |
-| `ddd_unit_counts()` | DDD rows and substances by unit family |
-| `atc_code_counts()` | How many codes sit at each ATC level |
-
-```r
-prescriptions <- data.frame(
-  atc_code = c("N02BA01", "C10AA05", "A10BA02"),
-  quantity = c(100, 30, 90),
-  strength = c(500, 20, 500)
-)
-
-ddd <- compute_ddd(prescriptions)
-compute_did(ddd, population = 10000, days = 30)
-```
-
-**Unit conversion is automatic** — mg ↔ g ↔ mcg, U ↔ TU ↔ MU. No manual maths.
-
-</details>
-
-<details>
-<summary><b>🌳 Offline Hierarchy Navigation</b> — <i>No internet needed</i></summary>
-<br>
-
-| Function | What it does |
-|----------|-------------|
-| `atc_children("C10AA", data)` | Direct children of any ATC code |
-| `atc_descendants("C", data)` | Everything below, down to Level 5 |
-| `atc_level("N02BE01")` | Returns the hierarchy level (1–5) |
-| `atc_parent("N02BE01")` | The immediate parent code |
-
-```r
-atc_children("C10AA", codes)        # All statins
-atc_descendants("N", codes)         # All nervous system substances
-atc_parent("N02BE01")               # → N02BE
-atc_level(c("N", "N02", "N02BE01")) # → 1, 2, 5
-```
-
-</details>
-
-<details>
-<summary><b>✅ Validation & Utilities</b></summary>
-<br>
-
-```r
-is_valid_atc_code(c("N02BE01", "C10AA05", "garbage"))
-# [1]  TRUE  TRUE FALSE
-normalize_atc_code(" n02be01 ")  # → "N02BE01"
-normalize_atc_code("X01-AA-01")   # → "X01AA01"
-```
-
-</details>
-
-<details>
-<summary><b>🌐 WHO Data Crawling</b> — <i>Live retrieval with caching</i></summary>
-<br>
-
-```r
-res <- atc_crawl(roots = "D", rate = 0.5, max_codes = 100)
-get_atc_data("N02")
-get_atc_hierarchy("N02")
-atc_roots_default()
-```
-
-</details>
-
-<details>
-<summary><b>📁 Data I/O & Reproducibility</b></summary>
-<br>
-
-```r
-atc_write_csv(res, dir = "data")         # Export to CSV
-atc_write_manifest(paths)                # SHA256 checksums
-atc_load_db()                            # Load cached data into memory
-```
-
-</details>
+The [overview vignette](https://vanhungtran.github.io/atcddd/articles/atcddd-overview.html) runs every exported function once.
 
 ---
 

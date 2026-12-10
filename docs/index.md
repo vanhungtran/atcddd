@@ -1,35 +1,27 @@
-# atcddd
-
-![atcddd logo](reference/figures/logo.png)
-
-### *Work with ATC Drug Classification Codes in R*
-
+<div align="center">
+  <img src="reference/figures/logo.png" width="200" alt="atcddd logo"/>
+  <h1>atcddd</h1>
+  <h3><em>Work with ATC Drug Classification Codes in R</em></h3>
+  <br>
   
+  [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html)
+  [![R-CMD-check](https://github.com/vanhungtran/atcddd/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/vanhungtran/atcddd/actions)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+  [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21360365.svg)](https://doi.org/10.5281/zenodo.21360365)
+</div>
 
-[![Lifecycle:
-stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html)
-[![R-CMD-check](https://github.com/vanhungtran/atcddd/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/vanhungtran/atcddd/actions)
-[![License:
-MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21360365.svg)](https://doi.org/10.5281/zenodo.21360365)
+<br>
 
-  
+> 🧬 A complete R toolkit for the WHO Anatomical Therapeutic Chemical (ATC) classification system and Defined Daily Doses (DDD).  
+> **Download once · Search offline · Brand synonyms · Fuzzy matching · DDD computation · Hierarchy navigation · Clinical text extraction**
 
-> 🧬 A complete R toolkit for the WHO Anatomical Therapeutic Chemical
-> (ATC) classification system and Defined Daily Doses (DDD).  
-> **Download once · Search offline · Brand synonyms · Fuzzy matching ·
-> DDD computation · Hierarchy navigation · Clinical text extraction**
-
-------------------------------------------------------------------------
+---
 
 ## ✨ What is atcddd?
 
-Imagine you’re a pharmacoepidemiologist with a list of drug names —
-aspirin, lipitor, metformin — and you need their ATC codes and Defined
-Daily Doses. You could browse the WHO website one drug at a time… or you
-could type:
+Imagine you're a pharmacoepidemiologist with a list of drug names — aspirin, lipitor, metformin — and you need their ATC codes and Defined Daily Doses. You could browse the WHO website one drug at a time... or you could type:
 
-``` r
+```r
 library(atcddd)
 
 # Step 1: Download the WHO ATC/DDD Index (one-time setup)
@@ -39,22 +31,15 @@ atc_download()
 resolve_atc("aspirin", source = "local")
 ```
 
-And get back: `N02BA01 · acetylsalicylic acid · DDD: 3 g (Oral)` —
-offline, after a single download.
+And get back: `N02BA01 · acetylsalicylic acid · DDD: 3 g (Oral)` — offline, after a single download.
 
-**atcddd** is a crawler, parser, and search toolkit. Download the
-current WHO ATC/DDD Index (6,982 codes, 6,218 DDD entries) once with
-[`atc_download()`](https://vanhungtran.github.io/atcddd/reference/atc_download.md),
-then search, resolve, compute, and explore without ever needing an
-internet connection again. It also knows brand names (lipitor →
-atorvastatin), handles typos (acetominophen → paracetamol), and can
-compute DDDs from raw prescription data.
+**atcddd** is a crawler, parser, and search toolkit. Download the current WHO ATC/DDD Index (6,982 codes, 6,218 DDD entries) once with `atc_download()`, then search, resolve, compute, and explore without ever needing an internet connection again. It also knows brand names (lipitor → atorvastatin), handles typos (acetominophen → paracetamol), and can compute DDDs from raw prescription data.
 
-------------------------------------------------------------------------
+---
 
 ## 🚀 Install
 
-``` r
+```r
 remotes::install_github("vanhungtran/atcddd")
 library(atcddd)
 
@@ -62,250 +47,238 @@ library(atcddd)
 atc_download()
 ```
 
-------------------------------------------------------------------------
+---
 
 ## 🧪 In 30 Seconds
 
-[TABLE]
+<table>
+<tr>
+<td width="50%" valign="top">
 
-------------------------------------------------------------------------
-
-## 📊 What’s in the Data?
-
-The WHO ATC classification organises every drug into a 5-level tree,
-from broad anatomical groups down to individual substances:
-
-| Level               | Pattern   | Example | Meaning                         |
-|---------------------|-----------|---------|---------------------------------|
-| 1 · Anatomical      | `N`       | N       | Nervous system                  |
-| 2 · Therapeutic     | `N02`     | N02     | Analgesics                      |
-| 3 · Pharmacological | `N02B`    | N02B    | Other analgesics & antipyretics |
-| 4 · Chemical        | `N02BE`   | N02BE   | Anilides                        |
-| 5 · Substance       | `N02BE01` | N02BE01 | Paracetamol                     |
-
-**6,982 codes · 6,218 DDD entries** — downloaded on demand with
-[`atc_download()`](https://vanhungtran.github.io/atcddd/reference/atc_download.md),
-cached locally for offline use. Data are crawled from WHO and are
-current as of your last download.
-
-------------------------------------------------------------------------
-
-## 🎨 Visualising the WHO ATC/DDD Index
-
-### How many drugs have a Defined Daily Dose?
-
-![DDD Coverage](reference/figures/readme-ddd-coverage-v2.png)
-
-DDD Coverage
-
-### Which drugs actually have DDDs?
-
-39.2% of Level-5 substances have an assigned DDD. Each tile is 1% of
-those substances.
-
-![DDD Waffle](reference/figures/readme-ddd-waffle.png)
-
-DDD Waffle
-
-### How the ATC tree fans out
-
-![ATC Pyramid](reference/figures/readme-atc-pyramid-v2.png)
-
-ATC Pyramid
-
-### ATC Level 1 → Level 2: anatomical to therapeutic
-
-The 14 anatomical groups do not branch equally: Level-2 subgroups range
-from 3 to 16.
-
-![ATC L1L2](reference/figures/readme-atc-l1l2.png)
-
-ATC L1L2
-
-### How many substances sit in each group?
-
-Level-5 substance counts range from 92 in the hormonal group to 706 in
-the alimentary tract.
-
-![ATC Substances](reference/figures/readme-atc-substances.png)
-
-ATC Substances
-
-### DDD coverage × route, across all drug classes
-
-![DDD Heatmap](reference/figures/readme-ddd-heatmap-v2.png)
-
-DDD Heatmap
-
-### Which unit is a DDD written in?
-
-96% of assigned DDDs use a mass unit (mg, g, or mcg).
-
-![DDD units](reference/figures/readme-ddd-units.png)
-
-DDD units
-
-### How many routes does a substance have?
-
-81% of substances with an administration route have only one, and the
-rest have two or more.
-
-![Route counts](reference/figures/readme-ddd-nroutes.png)
-
-Route counts
-
-### How does each anatomical group fan out?
-
-Code counts rise from level 2 to level 5 in every anatomical group, and
-that rise is uneven.
-
-![ATC Fanout](reference/figures/readme-atc-fanout.png)
-
-ATC Fanout
-
-### The ATC hierarchy as a network
-
-Every ATC code is a node in a beautiful bipartite tree — from 14
-anatomical roots branching into thousands of substances. These
-visualisations show the hierarchy from multiple angles:
-
-  
-
-| 🧬 Hierarchy Fan-out | 📊 Level 1 → Level 2 Distribution |
-|:--:|:--:|
-| ![ATC Fanout](reference/figures/readme-atc-fanout.png) | ![ATC Treemap](reference/figures/readme-atc-treemap.png) |
-| Levels 2–5 within each anatomical group | 14 groups branch into therapeutic subgroups |
-
-| 💊 Substances per Group | 🔬 Cardiovascular System (igraph) |
-|:--:|:--:|
-| ![ATC Substances](reference/figures/readme-atc-substances.png) | ![CV igraph](reference/figures/atc-network-igraph.png) |
-| Level-5 chemical substances by anatomical group | 830 connections, Fruchterman-Reingold layout |
-
-| 🌐 All ATC Groups (L1–L4) | 🧠 Nervous System (igraph) |
-|:--:|:--:|
-| ![Full igraph](reference/figures/atc-network-full.png) | ![Nervous igraph](reference/figures/atc-network-nervous.png) |
-| 445 connections across all 14 anatomical groups | 787 connections in the nervous system branch |
-
-| 🫀 CV Top Level | 🎵 ATC Level 1 → Level 2 |
-|:--:|:--:|
-| ![CV L1L2](reference/figures/atc-network-ggraph-v2.png) | ![ATC Chord](reference/figures/atc-network-chord-v2.png) |
-| L1→L2: 14 groups → therapeutic subgroups | Each anatomical group connects to multiple subgroups |
-
-| 🔥 Drug × Gene Heatmap | 🫧 Gene × Drug-Class Dot Matrix |
-|:--:|:--:|
-| ![ATC Heatmap](reference/figures/atc-network-heatmap-v2.png) | ![ATC Dot Matrix](reference/figures/atc-network-dotmatrix-v2.png) |
-| Therapeutic × pharmacological interaction matrix | Each dot = a parent–child ATC connection |
-
-These networks show how 14 anatomical roots branch into therapeutic
-subgroups, chemical classes, and 6,982 individual substances — all from
-a single table of parent–child relationships.
-
-------------------------------------------------------------------------
-
-## 🔍 What Can You Do?
-
-**🔍 Drug Name Search & Resolution** — *Your everyday workflow*
-
-  
-
-| Function | What it does |
-|----|----|
-| `resolve_atc("aspirin")` | Drug name → ATC code + DDD. Works offline. |
-| `resolve_batch(c("a", "b"))` | Vectorised resolution for many drugs at once |
-| `search_drug("statin")` | Ranked search: synonym → exact → prefix → substring |
-| `fuzzy_match_drug("asprin")` | Levenshtein distance for typos |
-| `atc_from_text("...")` | Extract drug names from clinical notes |
-| `atc_add_synonym("eliquis", "B01AF02")` | Add your own brand name mappings |
-
-``` r
-# Your daily workflow — offline, instant
-resolve_batch(c("aspirin", "lipitor", "metformin"), source = "local")
-```
-
-**💊 DDD Computation** — *From prescriptions to Defined Daily Doses*
-
-  
-
-| Function | What it does |
-|----|----|
-| [`compute_ddd()`](https://vanhungtran.github.io/atcddd/reference/compute_ddd.md) | Convert prescription data into DDDs per drug |
-| [`compute_did()`](https://vanhungtran.github.io/atcddd/reference/compute_did.md) | DDDs per 1000 inhabitants per day (DID) |
-| [`ddd_availability()`](https://vanhungtran.github.io/atcddd/reference/ddd_availability.md) | Which groups have DDDs assigned |
-| `ddd_route_comparison("N02BE01")` | Compare DDDs across administration routes |
-| [`ddd_route_counts()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_counts.md) | Substances by anatomical group and route |
-| [`ddd_unit_counts()`](https://vanhungtran.github.io/atcddd/reference/ddd_unit_counts.md) | DDD rows and substances by unit family |
-| [`atc_code_counts()`](https://vanhungtran.github.io/atcddd/reference/atc_code_counts.md) | How many codes sit at each ATC level |
-
-``` r
-prescriptions <- data.frame(
-  atc_code = c("N02BA01", "C10AA05", "A10BA02"),
-  quantity = c(100, 30, 90),
-  strength = c(500, 20, 500)
+**🔍 Instant drug lookup**
+```r
+resolve_atc("aspirin")
+resolve_atc("lipitor")
+resolve_batch(
+  c("aspirin", "tylenol", "advil")
 )
-
-ddd <- compute_ddd(prescriptions)
-compute_did(ddd, population = 10000, days = 30)
 ```
 
-**Unit conversion is automatic** — mg ↔︎ g ↔︎ mcg, U ↔︎ TU ↔︎ MU. No manual
-maths.
+</td>
+<td width="50%" valign="top">
 
-**🌳 Offline Hierarchy Navigation** — *No internet needed*
-
-  
-
-| Function                      | What it does                      |
-|-------------------------------|-----------------------------------|
-| `atc_children("C10AA", data)` | Direct children of any ATC code   |
-| `atc_descendants("C", data)`  | Everything below, down to Level 5 |
-| `atc_level("N02BE01")`        | Returns the hierarchy level (1–5) |
-| `atc_parent("N02BE01")`       | The immediate parent code         |
-
-``` r
-atc_children("C10AA", codes)        # All statins
-atc_descendants("N", codes)         # All nervous system substances
-atc_parent("N02BE01")               # → N02BE
-atc_level(c("N", "N02", "N02BE01")) # → 1, 2, 5
+**💊 Compute DDDs from prescriptions**
+```r
+compute_ddd(data.frame(
+  atc_code = c("N02BA01", "C10AA05"),
+  quantity = c(100, 30),
+  strength = c(500, 20)
+))
 ```
 
-**✅ Validation & Utilities**
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-  
-
-``` r
-is_valid_atc_code(c("N02BE01", "C10AA05", "garbage"))
-# [1]  TRUE  TRUE FALSE
-normalize_atc_code(" n02be01 ")  # → "N02BE01"
-normalize_atc_code("X01-AA-01")   # → "X01AA01"
+**🌳 Explore the hierarchy**
+```r
+atc_children("C10AA", codes)
+atc_descendants("N", codes)
+atc_level("N02BE01")      # → 5
+atc_parent("N02BE01")     # → N02BE
 ```
 
-**🌐 WHO Data Crawling** — *Live retrieval with caching*
+</td>
+<td width="50%" valign="top">
 
-  
-
-``` r
-res <- atc_crawl(roots = "D", rate = 0.5, max_codes = 100)
-get_atc_data("N02")
-get_atc_hierarchy("N02")
-atc_roots_default()
+**📝 Extract from clinical notes**
+```r
+atc_from_text(
+  "Patient on metformin 500mg and lipitor 20mg"
+)
 ```
 
-**📁 Data I/O & Reproducibility**
+</td>
+</tr>
+</table>
 
-  
+---
 
-``` r
-atc_write_csv(res, dir = "data")         # Export to CSV
-atc_write_manifest(paths)                # SHA256 checksums
-atc_load_db()                            # Load cached data into memory
-```
+## 📊 What's in the Data?
 
-------------------------------------------------------------------------
+The WHO ATC classification organises every drug into a 5-level tree, from broad anatomical groups down to individual substances:
+
+| Level | Pattern | Example | Meaning |
+|-------|---------|---------|---------|
+| 1 · Anatomical | `N` | N | Nervous system |
+| 2 · Therapeutic | `N02` | N02 | Analgesics |
+| 3 · Pharmacological | `N02B` | N02B | Other analgesics & antipyretics |
+| 4 · Chemical | `N02BE` | N02BE | Anilides |
+| 5 · Substance | `N02BE01` | N02BE01 | Paracetamol |
+
+**6,982 codes · 6,218 DDD entries** — downloaded on demand with `atc_download()`, cached locally for offline use. Data are crawled from WHO and are current as of your last download.
+
+---
+
+
+## Functions
+
+`atc_download()` stores the WHO index on this machine. `atc_load_db()` reads that cache. The tables below are one local cache: 6,982 codes and 6,218 DDD rows. Level-1 letters are not rows in the codes table.
+
+### `normalize_atc_code()` and `is_valid_atc_code()`
+
+`normalize_atc_code()` trims spaces, strips separators, and uppercases. `is_valid_atc_code()` accepts only the canonical form, so normalise first. `is_valid_atc()` is the same check.
+
+| Input | `normalize_atc_code()` | `is_valid_atc_code()` on the input |
+|-------|------------------------|-------------------------------------|
+| ` n02be01 ` | `N02BE01` | FALSE |
+| `X01-AA-01` | `X01AA01` | FALSE |
+| `N02BE01` | `N02BE01` | TRUE |
+
+### `resolve_batch()`
+
+`resolve_batch()` maps names to one ATC code, offline, after the download. `resolve_atc()` is the single-name form. `search_drug()`, `fuzzy_match_drug()`, `atc_from_text()`, `atc_add_synonym()`, `preprocess_drug_name()`, and `atc_resolve_view()` use the same cache.
+
+| Query | ATC code | Name | DDD | Route |
+|-------|----------|------|-----|-------|
+| aspirin | `N02BA01` | acetylsalicylic acid | 3 g | O |
+| lipitor | `C10AA05` | atorvastatin | 20 mg | O |
+
+### `atc_code_counts()`
+
+Codes stored in the cache, by level.
+
+![Codes at each ATC level in the local cache](reference/figures/readme-atc-pyramid-v2.png)
+
+| Level | Codes |
+|-------|------:|
+| 2 | 94 |
+| 3 | 271 |
+| 4 | 939 |
+| 5 | 5,678 |
+
+### `atc_children()`, `atc_parent()`, and `atc_level()`
+
+`atc_children("C10AA", codes)` returns the statins. `atc_parent("N02BE01")` is `N02BE`. `atc_level("N02BE01")` is 5. `atc_descendants()` returns every code under a parent.
+
+| ATC code | Name |
+|----------|------|
+| `C10AA01` | simvastatin |
+| `C10AA02` | lovastatin |
+| `C10AA03` | pravastatin |
+| `C10AA04` | fluvastatin |
+| `C10AA05` | atorvastatin |
+| `C10AA06` | cerivastatin |
+| `C10AA07` | rosuvastatin |
+| `C10AA08` | pitavastatin |
+
+### `atc_branch_counts()`
+
+`n_substances` is the number of Level-5 codes under each node. The figure is the nervous-system branch. The table is the level-2 rows. The root `N` has 666 substances.
+
+![Nervous-system subgroups. Block width is the Level-5 count.](reference/figures/readme-branch-icicle.png)
+
+| Code | Name | Level-5 substances |
+|------|------|-------------------:|
+| `N01` | ANESTHETICS | 60 |
+| `N02` | ANALGESICS | 151 |
+| `N03` | ANTIEPILEPTICS | 49 |
+| `N04` | ANTI-PARKINSON DRUGS | 39 |
+| `N05` | PSYCHOLEPTICS | 185 |
+| `N06` | PSYCHOANALEPTICS | 125 |
+| `N07` | OTHER NERVOUS SYSTEM DRUGS | 57 |
+
+### `ddd_availability()`
+
+Share of Level-5 substances with a DDD. `without_ddd` is the remainder. The pale part of each bar is that remainder.
+
+![Substances with a DDD (solid) and without one (pale), by anatomical group](reference/figures/readme-coverage-split.png)
+
+| Group | Substances | With a DDD | Without | Percent |
+|-------|----------:|-----------:|--------:|--------:|
+| H | 93 | 58 | 35 | 62.4 |
+| N | 666 | 378 | 288 | 56.8 |
+| J | 615 | 344 | 271 | 55.9 |
+| R | 401 | 190 | 211 | 47.4 |
+| G | 291 | 131 | 160 | 45.0 |
+| M | 243 | 106 | 137 | 43.6 |
+| C | 657 | 285 | 372 | 43.4 |
+| A | 706 | 301 | 405 | 42.6 |
+| L | 562 | 236 | 326 | 42.0 |
+| B | 270 | 105 | 165 | 38.9 |
+| P | 139 | 50 | 89 | 36.0 |
+| V | 326 | 19 | 307 | 5.8 |
+| D | 395 | 16 | 379 | 4.1 |
+| S | 316 | 11 | 305 | 3.5 |
+
+### `ddd_route_reference()`
+
+Every route of one substance, on the scale of a reference route. For sumatriptan (`N02CC01`) the reference is oral, 50 mg. `ddd_route_comparison()` returns the same rows without the ratio.
+
+![Sumatriptan routes on the oral DDD scale. The line is 50 mg.](reference/figures/readme-route-reference.png)
+
+| Route | DDD | Ratio to oral |
+|-------|-----|--------------:|
+| Oral | 50 mg | 1 |
+| Nasal | 20 mg | 0.40 |
+| Parenteral | 6 mg | 0.12 |
+| Rectal | 25 mg | 0.50 |
+
+### `ddd_route_counts()`
+
+Substances that have a DDD, by anatomical group and route.
+
+![DDD coverage by anatomical group and route](reference/figures/readme-ddd-heatmap-v2.png)
+
+### `ddd_unit_counts()`
+
+Mass (mg, g, mcg) is 2,663 of the 2,767 DDD rows in this cache.
+
+![Unit families of assigned DDDs](reference/figures/readme-ddd-units.png)
+
+| Family | DDD rows | Substances |
+|--------|--------:|-----------:|
+| mass | 2,663 | 2,137 |
+| unit | 91 | 83 |
+| volume | 8 | 8 |
+| tablet | 2 | 2 |
+| lsu | 2 | 1 |
+| mmol | 1 | 1 |
+
+### `compute_ddd()` and `compute_did()`
+
+100 tablets of 500 mg aspirin, and 30 tablets of 20 mg atorvastatin, both oral.
+
+| ATC code | Quantity | Strength | DDD | DDD ratio |
+|----------|--------:|----------|-----|----------:|
+| `N02BA01` | 100 | 500 mg | 3 g | 16.7 |
+| `C10AA05` | 30 | 20 mg | 20 mg | 30 |
+
+`compute_did()` on those two rows, for a population of 10,000 over 30 days, is 0.156 DDD per 1,000 inhabitants per day (46.7 DDD in total).
+
+### Live retrieval and export
+
+| Function | What it returns |
+|----------|-----------------|
+| `atc_download()` | WHO index, written to the user cache |
+| `atc_load_db()` | Cached codes and DDD tables |
+| `atc_load_common_names()` | Packaged brand and synonym patterns |
+| `atc_roots_default()` | The 14 Level-1 letters |
+| `atc_crawl()` | Codes and DDD rows for selected roots |
+| `get_atc_data()` | Live rows for one code, or its children |
+| `get_atc_hierarchy()` | Live parent-child tree |
+| `atc_write_csv()` | Stamped CSV files |
+| `atc_manifest()` / `atc_write_manifest()` | SHA256 checksums for those files |
+
+The [overview vignette](https://vanhungtran.github.io/atcddd/articles/atcddd-overview.html) runs every exported function once.
+
+---
 
 ## 🎯 Why atcddd?
 
 | Feature | **atcddd** | AMR (CRAN) |
-|----|:--:|:--:|
+|---------|:----------:|:----------:|
 | **All ATC groups** (not just antimicrobials) | ✅ | ❌ |
 | **Offline drug name lookup** | ✅ | ❌ |
 | **Fuzzy matching** (typos) | ✅ | ❌ |
@@ -315,29 +288,27 @@ atc_load_db()                            # Load cached data into memory
 | **Hierarchy tools** | ✅ | ❌ |
 | **ATC/DDD coverage** | 6,982 codes (downloaded) | ~620 drugs |
 
-------------------------------------------------------------------------
+---
 
 ## 📖 Vignettes
 
-| Vignette | What you’ll learn |
-|----|----|
+| Vignette | What you'll learn |
+|----------|-------------------|
 | [Getting Started](https://vanhungtran.github.io/atcddd/articles/vignettes.html) | ATC levels, the DDD definition, and the local cache |
 | [Overview](https://vanhungtran.github.io/atcddd/articles/atcddd-overview.html) | One example of each exported function |
 | [Navigating the ATC Hierarchy](https://vanhungtran.github.io/atcddd/articles/atc-hierarchy.html) | Parents, children, descendants, ancestry |
 | [Working with DDDs](https://vanhungtran.github.io/atcddd/articles/ddd-analysis.html) | Understanding DDD coverage and data quality |
 | [Computing DDDs](https://vanhungtran.github.io/atcddd/articles/computing-ddd.html) | Prescription data → DDDs, step by step |
 
-------------------------------------------------------------------------
+---
 
 ## 📖 Citation
 
 If you use `atcddd` in your work, please cite:
 
-> Van Hung (Huynh) TRAN. (2026). vanhungtran/atcddd: v0.2.0 (Version
-> v0.2.0) \[Computer software\]. Zenodo.
-> <https://doi.org/10.5281/zenodo.21360365>
+> Van Hung (Huynh) TRAN. (2026). vanhungtran/atcddd: v0.2.0 (Version v0.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21360365
 
-``` bibtex
+```bibtex
 @software{tran2026atcddd,
   author    = {Van Hung (Huynh) TRAN},
   title     = {vanhungtran/atcddd: v0.2.0},
@@ -348,34 +319,25 @@ If you use `atcddd` in your work, please cite:
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ## 🤝 Contributing
 
 Bug reports, feature requests, and pull requests are welcome.  
-See
-[CONTRIBUTING.md](https://vanhungtran.github.io/atcddd/CONTRIBUTING.md)
-and the [Code of
-Conduct](https://vanhungtran.github.io/atcddd/CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-------------------------------------------------------------------------
+---
 
 ## 📜 License
 
-**Package source code:** MIT © 2025 Lucas VHH TRAN. See
-[LICENSE.md](https://vanhungtran.github.io/atcddd/LICENSE.md).
+**Package source code:** MIT © 2025 Lucas VHH TRAN. See [LICENSE.md](LICENSE.md).
 
-**ATC/DDD data:** © WHO Collaborating Centre for Drug Statistics
-Methodology. Available from <https://atcddd.fhi.no/> subject to the
-provider’s terms of use. **Built source packages exclude WHO data.**
-Users retrieve the data via
-[`atc_download()`](https://vanhungtran.github.io/atcddd/reference/atc_download.md).
-Downloaded data retain the original copyright and terms of the WHO
-Collaborating Centre. See <https://atcddd.fhi.no/use_of_atc_ddd/> for
-details.
+**ATC/DDD data:** © WHO Collaborating Centre for Drug Statistics Methodology. Available from <https://atcddd.fhi.no/> subject to the provider's terms of use. **Built source packages exclude WHO data.** Users retrieve the data via `atc_download()`. Downloaded data retain the original copyright and terms of the WHO Collaborating Centre. See <https://atcddd.fhi.no/use_of_atc_ddd/> for details.
 
-------------------------------------------------------------------------
+---
 
-  
-*Built with 💊 and 🧬 for the R health data science community.*  
-  
+<div align="center">
+<br>
+<em>Built with 💊 and 🧬 for the R health data science community.</em>
+<br><br>
+</div>

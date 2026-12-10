@@ -211,334 +211,507 @@ atcddd
 <hr>
 </div>
 <div class="section level2">
-<h2 id="art-visualising-the-who-atcddd-index">🎨 Visualising the WHO ATC/DDD Index<a class="anchor" aria-label="anchor" href="#art-visualising-the-who-atcddd-index"></a>
+<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
 </h2>
+<p><code><a href="reference/atc_download.html">atc_download()</a></code> stores the WHO index on this machine. <code><a href="reference/atc_load_db.html">atc_load_db()</a></code> reads that cache. The tables below are one local cache: 6,982 codes and 6,218 DDD rows. Level-1 letters are not rows in the codes table.</p>
 <div class="section level3">
-<h3 id="how-many-drugs-have-a-defined-daily-dose">How many drugs have a Defined Daily Dose?<a class="anchor" aria-label="anchor" href="#how-many-drugs-have-a-defined-daily-dose"></a>
+<h3 id="normalize_atc_code-and-is_valid_atc_code">
+<code>normalize_atc_code()</code> and <code>is_valid_atc_code()</code>
+<a class="anchor" aria-label="anchor" href="#normalize_atc_code-and-is_valid_atc_code"></a>
 </h3>
-<div class="float">
-<img src="reference/figures/readme-ddd-coverage-v2.png" alt="DDD Coverage"><div class="figcaption">DDD Coverage</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="which-drugs-actually-have-ddds">Which drugs actually have DDDs?<a class="anchor" aria-label="anchor" href="#which-drugs-actually-have-ddds"></a>
-</h3>
-<p>39.2% of Level-5 substances have an assigned DDD. Each tile is 1% of those substances.</p>
-<div class="float">
-<img src="reference/figures/readme-ddd-waffle.png" alt="DDD Waffle"><div class="figcaption">DDD Waffle</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="how-the-atc-tree-fans-out">How the ATC tree fans out<a class="anchor" aria-label="anchor" href="#how-the-atc-tree-fans-out"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/readme-atc-pyramid-v2.png" alt="ATC Pyramid"><div class="figcaption">ATC Pyramid</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="atc-level-1--level-2-anatomical-to-therapeutic">ATC Level 1 → Level 2: anatomical to therapeutic<a class="anchor" aria-label="anchor" href="#atc-level-1--level-2-anatomical-to-therapeutic"></a>
-</h3>
-<p>The 14 anatomical groups do not branch equally: Level-2 subgroups range from 3 to 16.</p>
-<div class="float">
-<img src="reference/figures/readme-atc-l1l2.png" alt="ATC L1L2"><div class="figcaption">ATC L1L2</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="how-many-substances-sit-in-each-group">How many substances sit in each group?<a class="anchor" aria-label="anchor" href="#how-many-substances-sit-in-each-group"></a>
-</h3>
-<p>Level-5 substance counts range from 92 in the hormonal group to 706 in the alimentary tract.</p>
-<div class="float">
-<img src="reference/figures/readme-atc-substances.png" alt="ATC Substances"><div class="figcaption">ATC Substances</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="ddd-coverage--route-across-all-drug-classes">DDD coverage × route, across all drug classes<a class="anchor" aria-label="anchor" href="#ddd-coverage--route-across-all-drug-classes"></a>
-</h3>
-<div class="float">
-<img src="reference/figures/readme-ddd-heatmap-v2.png" alt="DDD Heatmap"><div class="figcaption">DDD Heatmap</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="which-unit-is-a-ddd-written-in">Which unit is a DDD written in?<a class="anchor" aria-label="anchor" href="#which-unit-is-a-ddd-written-in"></a>
-</h3>
-<p>96% of assigned DDDs use a mass unit (mg, g, or mcg).</p>
-<div class="float">
-<img src="reference/figures/readme-ddd-units.png" alt="DDD units"><div class="figcaption">DDD units</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="how-many-routes-does-a-substance-have">How many routes does a substance have?<a class="anchor" aria-label="anchor" href="#how-many-routes-does-a-substance-have"></a>
-</h3>
-<p>81% of substances with an administration route have only one, and the rest have two or more.</p>
-<div class="float">
-<img src="reference/figures/readme-ddd-nroutes.png" alt="Route counts"><div class="figcaption">Route counts</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="how-does-each-anatomical-group-fan-out">How does each anatomical group fan out?<a class="anchor" aria-label="anchor" href="#how-does-each-anatomical-group-fan-out"></a>
-</h3>
-<p>Code counts rise from level 2 to level 5 in every anatomical group, and that rise is uneven.</p>
-<div class="float">
-<img src="reference/figures/readme-atc-fanout.png" alt="ATC Fanout"><div class="figcaption">ATC Fanout</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="the-atc-hierarchy-as-a-network">The ATC hierarchy as a network<a class="anchor" aria-label="anchor" href="#the-atc-hierarchy-as-a-network"></a>
-</h3>
-<p>Every ATC code is a node in a beautiful bipartite tree — from 14 anatomical roots branching into thousands of substances. These visualisations show the hierarchy from multiple angles:</p>
-<p><br></p>
+<p><code><a href="reference/normalize_atc_code.html">normalize_atc_code()</a></code> trims spaces, strips separators, and uppercases. <code><a href="reference/is_valid_atc_code.html">is_valid_atc_code()</a></code> accepts only the canonical form, so normalise first. <code><a href="reference/is_valid_atc_code.html">is_valid_atc()</a></code> is the same check.</p>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr>
-<th align="center">🧬 Hierarchy Fan-out</th>
-<th align="center">📊 Level 1 → Level 2 Distribution</th>
+<th>Input</th>
+<th><code><a href="reference/normalize_atc_code.html">normalize_atc_code()</a></code></th>
+<th>
+<code><a href="reference/is_valid_atc_code.html">is_valid_atc_code()</a></code> on the input</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="center"><img src="reference/figures/readme-atc-fanout.png" alt="ATC Fanout"></td>
-<td align="center"><img src="reference/figures/readme-atc-treemap.png" alt="ATC Treemap"></td>
+<td><code>n02be01</code></td>
+<td><code>N02BE01</code></td>
+<td>FALSE</td>
 </tr>
 <tr>
-<td align="center">Levels 2–5 within each anatomical group</td>
-<td align="center">14 groups branch into therapeutic subgroups</td>
+<td><code>X01-AA-01</code></td>
+<td><code>X01AA01</code></td>
+<td>FALSE</td>
+</tr>
+<tr>
+<td><code>N02BE01</code></td>
+<td><code>N02BE01</code></td>
+<td>TRUE</td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level3">
+<h3 id="resolve_batch">
+<code>resolve_batch()</code><a class="anchor" aria-label="anchor" href="#resolve_batch"></a>
+</h3>
+<p><code><a href="reference/resolve_batch.html">resolve_batch()</a></code> maps names to one ATC code, offline, after the download. <code><a href="reference/resolve_atc.html">resolve_atc()</a></code> is the single-name form. <code><a href="reference/search_drug.html">search_drug()</a></code>, <code><a href="reference/fuzzy_match_drug.html">fuzzy_match_drug()</a></code>, <code><a href="reference/atc_from_text.html">atc_from_text()</a></code>, <code><a href="reference/atc_add_synonym.html">atc_add_synonym()</a></code>, <code><a href="reference/preprocess_drug_name.html">preprocess_drug_name()</a></code>, and <code><a href="reference/atc_resolve_view.html">atc_resolve_view()</a></code> use the same cache.</p>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr>
-<th align="center">💊 Substances per Group</th>
-<th align="center">🔬 Cardiovascular System (igraph)</th>
+<th>Query</th>
+<th>ATC code</th>
+<th>Name</th>
+<th>DDD</th>
+<th>Route</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="center"><img src="reference/figures/readme-atc-substances.png" alt="ATC Substances"></td>
-<td align="center"><img src="reference/figures/atc-network-igraph.png" alt="CV igraph"></td>
+<td>aspirin</td>
+<td><code>N02BA01</code></td>
+<td>acetylsalicylic acid</td>
+<td>3 g</td>
+<td>O</td>
 </tr>
 <tr>
-<td align="center">Level-5 chemical substances by anatomical group</td>
-<td align="center">830 connections, Fruchterman-Reingold layout</td>
+<td>lipitor</td>
+<td><code>C10AA05</code></td>
+<td>atorvastatin</td>
+<td>20 mg</td>
+<td>O</td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level3">
+<h3 id="atc_code_counts">
+<code>atc_code_counts()</code><a class="anchor" aria-label="anchor" href="#atc_code_counts"></a>
+</h3>
+<p>Codes stored in the cache, by level.</p>
+<div class="float">
+<img src="reference/figures/readme-atc-pyramid-v2.png" alt="Codes at each ATC level in the local cache"><div class="figcaption">Codes at each ATC level in the local cache</div>
+</div>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr>
-<th align="center">🌐 All ATC Groups (L1–L4)</th>
-<th align="center">🧠 Nervous System (igraph)</th>
+<th>Level</th>
+<th align="right">Codes</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="center"><img src="reference/figures/atc-network-full.png" alt="Full igraph"></td>
-<td align="center"><img src="reference/figures/atc-network-nervous.png" alt="Nervous igraph"></td>
+<td>2</td>
+<td align="right">94</td>
 </tr>
 <tr>
-<td align="center">445 connections across all 14 anatomical groups</td>
-<td align="center">787 connections in the nervous system branch</td>
+<td>3</td>
+<td align="right">271</td>
+</tr>
+<tr>
+<td>4</td>
+<td align="right">939</td>
+</tr>
+<tr>
+<td>5</td>
+<td align="right">5,678</td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level3">
+<h3 id="atc_children-atc_parent-and-atc_level">
+<code>atc_children()</code>, <code>atc_parent()</code>, and <code>atc_level()</code>
+<a class="anchor" aria-label="anchor" href="#atc_children-atc_parent-and-atc_level"></a>
+</h3>
+<p><code>atc_children("C10AA", codes)</code> returns the statins. <code>atc_parent("N02BE01")</code> is <code>N02BE</code>. <code>atc_level("N02BE01")</code> is 5. <code><a href="reference/atc_descendants.html">atc_descendants()</a></code> returns every code under a parent.</p>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr>
-<th align="center">🫀 CV Top Level</th>
-<th align="center">🎵 ATC Level 1 → Level 2</th>
+<th>ATC code</th>
+<th>Name</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="center"><img src="reference/figures/atc-network-ggraph-v2.png" alt="CV L1L2"></td>
-<td align="center"><img src="reference/figures/atc-network-chord-v2.png" alt="ATC Chord"></td>
+<td><code>C10AA01</code></td>
+<td>simvastatin</td>
 </tr>
 <tr>
-<td align="center">L1→L2: 14 groups → therapeutic subgroups</td>
-<td align="center">Each anatomical group connects to multiple subgroups</td>
+<td><code>C10AA02</code></td>
+<td>lovastatin</td>
+</tr>
+<tr>
+<td><code>C10AA03</code></td>
+<td>pravastatin</td>
+</tr>
+<tr>
+<td><code>C10AA04</code></td>
+<td>fluvastatin</td>
+</tr>
+<tr>
+<td><code>C10AA05</code></td>
+<td>atorvastatin</td>
+</tr>
+<tr>
+<td><code>C10AA06</code></td>
+<td>cerivastatin</td>
+</tr>
+<tr>
+<td><code>C10AA07</code></td>
+<td>rosuvastatin</td>
+</tr>
+<tr>
+<td><code>C10AA08</code></td>
+<td>pitavastatin</td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level3">
+<h3 id="atc_branch_counts">
+<code>atc_branch_counts()</code><a class="anchor" aria-label="anchor" href="#atc_branch_counts"></a>
+</h3>
+<p><code>n_substances</code> is the number of Level-5 codes under each node. The figure is the nervous-system branch. The table is the level-2 rows. The root <code>N</code> has 666 substances.</p>
+<div class="float">
+<img src="reference/figures/readme-branch-icicle.png" alt="Nervous-system subgroups. Block width is the Level-5 count."><div class="figcaption">Nervous-system subgroups. Block width is the Level-5 count.</div>
+</div>
 <table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
 <thead><tr>
-<th align="center">🔥 Drug × Gene Heatmap</th>
-<th align="center">🫧 Gene × Drug-Class Dot Matrix</th>
+<th>Code</th>
+<th>Name</th>
+<th align="right">Level-5 substances</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="center"><img src="reference/figures/atc-network-heatmap-v2.png" alt="ATC Heatmap"></td>
-<td align="center"><img src="reference/figures/atc-network-dotmatrix-v2.png" alt="ATC Dot Matrix"></td>
+<td><code>N01</code></td>
+<td>ANESTHETICS</td>
+<td align="right">60</td>
 </tr>
 <tr>
-<td align="center">Therapeutic × pharmacological interaction matrix</td>
-<td align="center">Each dot = a parent–child ATC connection</td>
+<td><code>N02</code></td>
+<td>ANALGESICS</td>
+<td align="right">151</td>
+</tr>
+<tr>
+<td><code>N03</code></td>
+<td>ANTIEPILEPTICS</td>
+<td align="right">49</td>
+</tr>
+<tr>
+<td><code>N04</code></td>
+<td>ANTI-PARKINSON DRUGS</td>
+<td align="right">39</td>
+</tr>
+<tr>
+<td><code>N05</code></td>
+<td>PSYCHOLEPTICS</td>
+<td align="right">185</td>
+</tr>
+<tr>
+<td><code>N06</code></td>
+<td>PSYCHOANALEPTICS</td>
+<td align="right">125</td>
+</tr>
+<tr>
+<td><code>N07</code></td>
+<td>OTHER NERVOUS SYSTEM DRUGS</td>
+<td align="right">57</td>
 </tr>
 </tbody>
 </table>
-<p>These networks show how 14 anatomical roots branch into therapeutic subgroups, chemical classes, and 6,982 individual substances — all from a single table of parent–child relationships.</p>
+</div>
+<div class="section level3">
+<h3 id="ddd_availability">
+<code>ddd_availability()</code><a class="anchor" aria-label="anchor" href="#ddd_availability"></a>
+</h3>
+<p>Share of Level-5 substances with a DDD. <code>without_ddd</code> is the remainder. The pale part of each bar is that remainder.</p>
+<div class="float">
+<img src="reference/figures/readme-coverage-split.png" alt="Substances with a DDD (solid) and without one (pale), by anatomical group"><div class="figcaption">Substances with a DDD (solid) and without one (pale), by anatomical group</div>
+</div>
+<table class="table">
+<thead><tr>
+<th>Group</th>
+<th align="right">Substances</th>
+<th align="right">With a DDD</th>
+<th align="right">Without</th>
+<th align="right">Percent</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>H</td>
+<td align="right">93</td>
+<td align="right">58</td>
+<td align="right">35</td>
+<td align="right">62.4</td>
+</tr>
+<tr>
+<td>N</td>
+<td align="right">666</td>
+<td align="right">378</td>
+<td align="right">288</td>
+<td align="right">56.8</td>
+</tr>
+<tr>
+<td>J</td>
+<td align="right">615</td>
+<td align="right">344</td>
+<td align="right">271</td>
+<td align="right">55.9</td>
+</tr>
+<tr>
+<td>R</td>
+<td align="right">401</td>
+<td align="right">190</td>
+<td align="right">211</td>
+<td align="right">47.4</td>
+</tr>
+<tr>
+<td>G</td>
+<td align="right">291</td>
+<td align="right">131</td>
+<td align="right">160</td>
+<td align="right">45.0</td>
+</tr>
+<tr>
+<td>M</td>
+<td align="right">243</td>
+<td align="right">106</td>
+<td align="right">137</td>
+<td align="right">43.6</td>
+</tr>
+<tr>
+<td>C</td>
+<td align="right">657</td>
+<td align="right">285</td>
+<td align="right">372</td>
+<td align="right">43.4</td>
+</tr>
+<tr>
+<td>A</td>
+<td align="right">706</td>
+<td align="right">301</td>
+<td align="right">405</td>
+<td align="right">42.6</td>
+</tr>
+<tr>
+<td>L</td>
+<td align="right">562</td>
+<td align="right">236</td>
+<td align="right">326</td>
+<td align="right">42.0</td>
+</tr>
+<tr>
+<td>B</td>
+<td align="right">270</td>
+<td align="right">105</td>
+<td align="right">165</td>
+<td align="right">38.9</td>
+</tr>
+<tr>
+<td>P</td>
+<td align="right">139</td>
+<td align="right">50</td>
+<td align="right">89</td>
+<td align="right">36.0</td>
+</tr>
+<tr>
+<td>V</td>
+<td align="right">326</td>
+<td align="right">19</td>
+<td align="right">307</td>
+<td align="right">5.8</td>
+</tr>
+<tr>
+<td>D</td>
+<td align="right">395</td>
+<td align="right">16</td>
+<td align="right">379</td>
+<td align="right">4.1</td>
+</tr>
+<tr>
+<td>S</td>
+<td align="right">316</td>
+<td align="right">11</td>
+<td align="right">305</td>
+<td align="right">3.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="ddd_route_reference">
+<code>ddd_route_reference()</code><a class="anchor" aria-label="anchor" href="#ddd_route_reference"></a>
+</h3>
+<p>Every route of one substance, on the scale of a reference route. For sumatriptan (<code>N02CC01</code>) the reference is oral, 50 mg. <code><a href="reference/ddd_route_comparison.html">ddd_route_comparison()</a></code> returns the same rows without the ratio.</p>
+<div class="float">
+<img src="reference/figures/readme-route-reference.png" alt="Sumatriptan routes on the oral DDD scale. The line is 50 mg."><div class="figcaption">Sumatriptan routes on the oral DDD scale. The line is 50 mg.</div>
+</div>
+<table class="table">
+<thead><tr>
+<th>Route</th>
+<th>DDD</th>
+<th align="right">Ratio to oral</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Oral</td>
+<td>50 mg</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>Nasal</td>
+<td>20 mg</td>
+<td align="right">0.40</td>
+</tr>
+<tr>
+<td>Parenteral</td>
+<td>6 mg</td>
+<td align="right">0.12</td>
+</tr>
+<tr>
+<td>Rectal</td>
+<td>25 mg</td>
+<td align="right">0.50</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="ddd_route_counts">
+<code>ddd_route_counts()</code><a class="anchor" aria-label="anchor" href="#ddd_route_counts"></a>
+</h3>
+<p>Substances that have a DDD, by anatomical group and route.</p>
+<div class="float">
+<img src="reference/figures/readme-ddd-heatmap-v2.png" alt="DDD coverage by anatomical group and route"><div class="figcaption">DDD coverage by anatomical group and route</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="ddd_unit_counts">
+<code>ddd_unit_counts()</code><a class="anchor" aria-label="anchor" href="#ddd_unit_counts"></a>
+</h3>
+<p>Mass (mg, g, mcg) is 2,663 of the 2,767 DDD rows in this cache.</p>
+<div class="float">
+<img src="reference/figures/readme-ddd-units.png" alt="Unit families of assigned DDDs"><div class="figcaption">Unit families of assigned DDDs</div>
+</div>
+<table class="table">
+<thead><tr>
+<th>Family</th>
+<th align="right">DDD rows</th>
+<th align="right">Substances</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>mass</td>
+<td align="right">2,663</td>
+<td align="right">2,137</td>
+</tr>
+<tr>
+<td>unit</td>
+<td align="right">91</td>
+<td align="right">83</td>
+</tr>
+<tr>
+<td>volume</td>
+<td align="right">8</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>tablet</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>lsu</td>
+<td align="right">2</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>mmol</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="compute_ddd-and-compute_did">
+<code>compute_ddd()</code> and <code>compute_did()</code>
+<a class="anchor" aria-label="anchor" href="#compute_ddd-and-compute_did"></a>
+</h3>
+<p>100 tablets of 500 mg aspirin, and 30 tablets of 20 mg atorvastatin, both oral.</p>
+<table class="table">
+<thead><tr>
+<th>ATC code</th>
+<th align="right">Quantity</th>
+<th>Strength</th>
+<th>DDD</th>
+<th align="right">DDD ratio</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>N02BA01</code></td>
+<td align="right">100</td>
+<td>500 mg</td>
+<td>3 g</td>
+<td align="right">16.7</td>
+</tr>
+<tr>
+<td><code>C10AA05</code></td>
+<td align="right">30</td>
+<td>20 mg</td>
+<td>20 mg</td>
+<td align="right">30</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="reference/compute_did.html">compute_did()</a></code> on those two rows, for a population of 10,000 over 30 days, is 0.156 DDD per 1,000 inhabitants per day (46.7 DDD in total).</p>
+</div>
+<div class="section level3">
+<h3 id="live-retrieval-and-export">Live retrieval and export<a class="anchor" aria-label="anchor" href="#live-retrieval-and-export"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="37%">
+<col width="62%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>What it returns</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/atc_download.html">atc_download()</a></code></td>
+<td>WHO index, written to the user cache</td>
+</tr>
+<tr>
+<td><code><a href="reference/atc_load_db.html">atc_load_db()</a></code></td>
+<td>Cached codes and DDD tables</td>
+</tr>
+<tr>
+<td><code><a href="reference/atc_load_common_names.html">atc_load_common_names()</a></code></td>
+<td>Packaged brand and synonym patterns</td>
+</tr>
+<tr>
+<td><code><a href="reference/atc_roots_default.html">atc_roots_default()</a></code></td>
+<td>The 14 Level-1 letters</td>
+</tr>
+<tr>
+<td><code><a href="reference/atc_crawl.html">atc_crawl()</a></code></td>
+<td>Codes and DDD rows for selected roots</td>
+</tr>
+<tr>
+<td><code><a href="reference/get_atc_data.html">get_atc_data()</a></code></td>
+<td>Live rows for one code, or its children</td>
+</tr>
+<tr>
+<td><code><a href="reference/get_atc_hierarchy.html">get_atc_hierarchy()</a></code></td>
+<td>Live parent-child tree</td>
+</tr>
+<tr>
+<td><code><a href="reference/atc_write_csv.html">atc_write_csv()</a></code></td>
+<td>Stamped CSV files</td>
+</tr>
+<tr>
+<td>
+<code><a href="reference/atc_manifest.html">atc_manifest()</a></code> / <code><a href="reference/atc_write_manifest.html">atc_write_manifest()</a></code>
+</td>
+<td>SHA256 checksums for those files</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://vanhungtran.github.io/atcddd/articles/atcddd-overview.html">overview vignette</a> runs every exported function once.</p>
 <hr>
 </div>
-</div>
-<div class="section level2">
-<h2 id="mag-what-can-you-do">🔍 What Can You Do?<a class="anchor" aria-label="anchor" href="#mag-what-can-you-do"></a>
-</h2>
-<details><summary><b>🔍 Drug Name Search &amp; Resolution</b> — <i>Your everyday workflow</i>
-</summary><p><br></p>
-<table class="table">
-<colgroup>
-<col width="43%">
-<col width="56%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>What it does</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code>resolve_atc("aspirin")</code></td>
-<td>Drug name → ATC code + DDD. Works offline.</td>
-</tr>
-<tr>
-<td><code>resolve_batch(c("a", "b"))</code></td>
-<td>Vectorised resolution for many drugs at once</td>
-</tr>
-<tr>
-<td><code>search_drug("statin")</code></td>
-<td>Ranked search: synonym → exact → prefix → substring</td>
-</tr>
-<tr>
-<td><code>fuzzy_match_drug("asprin")</code></td>
-<td>Levenshtein distance for typos</td>
-</tr>
-<tr>
-<td><code>atc_from_text("...")</code></td>
-<td>Extract drug names from clinical notes</td>
-</tr>
-<tr>
-<td><code>atc_add_synonym("eliquis", "B01AF02")</code></td>
-<td>Add your own brand name mappings</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Your daily workflow — offline, instant</span></span>
-<span><span class="fu"><a href="reference/resolve_batch.html">resolve_batch</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aspirin"</span>, <span class="st">"lipitor"</span>, <span class="st">"metformin"</span><span class="op">)</span>, source <span class="op">=</span> <span class="st">"local"</span><span class="op">)</span></span></code></pre></div>
-</details><details><summary><b>💊 DDD Computation</b> — <i>From prescriptions to Defined Daily Doses</i>
-</summary><p><br></p>
-<table class="table">
-<colgroup>
-<col width="43%">
-<col width="56%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>What it does</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/compute_ddd.html">compute_ddd()</a></code></td>
-<td>Convert prescription data into DDDs per drug</td>
-</tr>
-<tr>
-<td><code><a href="reference/compute_did.html">compute_did()</a></code></td>
-<td>DDDs per 1000 inhabitants per day (DID)</td>
-</tr>
-<tr>
-<td><code><a href="reference/ddd_availability.html">ddd_availability()</a></code></td>
-<td>Which groups have DDDs assigned</td>
-</tr>
-<tr>
-<td><code>ddd_route_comparison("N02BE01")</code></td>
-<td>Compare DDDs across administration routes</td>
-</tr>
-<tr>
-<td><code><a href="reference/ddd_route_counts.html">ddd_route_counts()</a></code></td>
-<td>Substances by anatomical group and route</td>
-</tr>
-<tr>
-<td><code><a href="reference/ddd_unit_counts.html">ddd_unit_counts()</a></code></td>
-<td>DDD rows and substances by unit family</td>
-</tr>
-<tr>
-<td><code><a href="reference/atc_code_counts.html">atc_code_counts()</a></code></td>
-<td>How many codes sit at each ATC level</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prescriptions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  atc_code <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N02BA01"</span>, <span class="st">"C10AA05"</span>, <span class="st">"A10BA02"</span><span class="op">)</span>,</span>
-<span>  quantity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">30</span>, <span class="fl">90</span><span class="op">)</span>,</span>
-<span>  strength <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">20</span>, <span class="fl">500</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">ddd</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/compute_ddd.html">compute_ddd</a></span><span class="op">(</span><span class="va">prescriptions</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/compute_did.html">compute_did</a></span><span class="op">(</span><span class="va">ddd</span>, population <span class="op">=</span> <span class="fl">10000</span>, days <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
-<p><strong>Unit conversion is automatic</strong> — mg ↔︎ g ↔︎ mcg, U ↔︎ TU ↔︎ MU. No manual maths.</p>
-</details><details><summary><b>🌳 Offline Hierarchy Navigation</b> — <i>No internet needed</i>
-</summary><p><br></p>
-<table class="table">
-<thead><tr>
-<th>Function</th>
-<th>What it does</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code>atc_children("C10AA", data)</code></td>
-<td>Direct children of any ATC code</td>
-</tr>
-<tr>
-<td><code>atc_descendants("C", data)</code></td>
-<td>Everything below, down to Level 5</td>
-</tr>
-<tr>
-<td><code>atc_level("N02BE01")</code></td>
-<td>Returns the hierarchy level (1–5)</td>
-</tr>
-<tr>
-<td><code>atc_parent("N02BE01")</code></td>
-<td>The immediate parent code</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/atc_children.html">atc_children</a></span><span class="op">(</span><span class="st">"C10AA"</span>, <span class="va">codes</span><span class="op">)</span>        <span class="co"># All statins</span></span>
-<span><span class="fu"><a href="reference/atc_descendants.html">atc_descendants</a></span><span class="op">(</span><span class="st">"N"</span>, <span class="va">codes</span><span class="op">)</span>         <span class="co"># All nervous system substances</span></span>
-<span><span class="fu"><a href="reference/atc_parent.html">atc_parent</a></span><span class="op">(</span><span class="st">"N02BE01"</span><span class="op">)</span>               <span class="co"># → N02BE</span></span>
-<span><span class="fu"><a href="reference/atc_level.html">atc_level</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N"</span>, <span class="st">"N02"</span>, <span class="st">"N02BE01"</span><span class="op">)</span><span class="op">)</span> <span class="co"># → 1, 2, 5</span></span></code></pre></div>
-</details><details><summary><b>✅ Validation &amp; Utilities</b>
-</summary><p><br></p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/is_valid_atc_code.html">is_valid_atc_code</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N02BE01"</span>, <span class="st">"C10AA05"</span>, <span class="st">"garbage"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># [1]  TRUE  TRUE FALSE</span></span>
-<span><span class="fu"><a href="reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">" n02be01 "</span><span class="op">)</span>  <span class="co"># → "N02BE01"</span></span>
-<span><span class="fu"><a href="reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">"X01-AA-01"</span><span class="op">)</span>   <span class="co"># → "X01AA01"</span></span></code></pre></div>
-</details><details><summary><b>🌐 WHO Data Crawling</b> — <i>Live retrieval with caching</i>
-</summary><p><br></p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/atc_crawl.html">atc_crawl</a></span><span class="op">(</span>roots <span class="op">=</span> <span class="st">"D"</span>, rate <span class="op">=</span> <span class="fl">0.5</span>, max_codes <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/get_atc_data.html">get_atc_data</a></span><span class="op">(</span><span class="st">"N02"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/get_atc_hierarchy.html">get_atc_hierarchy</a></span><span class="op">(</span><span class="st">"N02"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/atc_roots_default.html">atc_roots_default</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><details><summary><b>📁 Data I/O &amp; Reproducibility</b>
-</summary><p><br></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/atc_write_csv.html">atc_write_csv</a></span><span class="op">(</span><span class="va">res</span>, dir <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span>         <span class="co"># Export to CSV</span></span>
-<span><span class="fu"><a href="reference/atc_write_manifest.html">atc_write_manifest</a></span><span class="op">(</span><span class="va">paths</span><span class="op">)</span>                <span class="co"># SHA256 checksums</span></span>
-<span><span class="fu"><a href="reference/atc_load_db.html">atc_load_db</a></span><span class="op">(</span><span class="op">)</span>                            <span class="co"># Load cached data into memory</span></span></code></pre></div>
-</details><hr>
 </div>
 <div class="section level2">
 <h2 id="dart-why-atcddd">🎯 Why atcddd?<a class="anchor" aria-label="anchor" href="#dart-why-atcddd"></a>
@@ -641,14 +814,14 @@ atcddd
 <blockquote>
 <p>Van Hung (Huynh) TRAN. (2026). vanhungtran/atcddd: v0.2.0 (Version v0.2.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.21360365" class="external-link uri">https://doi.org/10.5281/zenodo.21360365</a></p>
 </blockquote>
-<div class="sourceCode" id="cb13"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co">@software{tran2026atcddd,</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">  author    = {Van Hung (Huynh) TRAN},</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">  title     = {vanhungtran/atcddd: v0.2.0},</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">  year      = {2026},</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">  publisher = {Zenodo},</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">  version   = {v0.2.0},</span></span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">  doi       = {10.5281/zenodo.21360365}</span></span>
-<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co">@software{tran2026atcddd,</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">  author    = {Van Hung (Huynh) TRAN},</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">  title     = {vanhungtran/atcddd: v0.2.0},</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">  year      = {2026},</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">  publisher = {Zenodo},</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">  version   = {v0.2.0},</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">  doi       = {10.5281/zenodo.21360365}</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">}</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
