@@ -75,7 +75,7 @@
                         <h4 data-toc-skip class="author">Lucas VHH
 TRAN</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-10</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/vanhungtran/atcddd/blob/HEAD/vignettes/ddd-analysis.Rmd" class="external-link"><code>vignettes/ddd-analysis.Rmd</code></a></small>
       <div class="d-none name"><code>ddd-analysis.Rmd</code></div>
@@ -372,43 +372,12 @@ entries</strong> — one for each route of administration:</p>
 <div class="section level3">
 <h3 id="visualising-ddd-coverage">Visualising DDD Coverage<a class="anchor" aria-label="anchor" href="#visualising-ddd-coverage"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cov</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">anatomical_group</span>, <span class="st">": "</span>, <span class="va">group_name</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span></span>
-<span>    x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">label</span>, <span class="va">pct_with_ddd</span><span class="op">)</span>,</span>
-<span>    y <span class="op">=</span> <span class="va">pct_with_ddd</span>,</span>
-<span>    fill <span class="op">=</span> <span class="va">pct_with_ddd</span></span>
-<span>  <span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.72</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">pct_with_ddd</span>, <span class="st">"%"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    hjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.12</span>,</span>
-<span>    size <span class="op">=</span> <span class="fl">3.5</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradientn</a></span><span class="op">(</span></span>
-<span>    colours <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#E7F6F2"</span>, <span class="st">"#91D1C2"</span>, <span class="st">"#00A087"</span><span class="op">)</span>,</span>
-<span>    guide <span class="op">=</span> <span class="st">"none"</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>expand <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expansion.html" class="external-link">expansion</a></span><span class="op">(</span>mult <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.16</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_flip.html" class="external-link">coord_flip</a></span><span class="op">(</span>clip <span class="op">=</span> <span class="st">"off"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
-<span>    title    <span class="op">=</span> <span class="st">"DDD Coverage by Anatomical Group"</span>,</span>
-<span>    subtitle <span class="op">=</span> <span class="st">"Share of Level-5 substances with an assigned DDD"</span>,</span>
-<span>    x        <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>    y        <span class="op">=</span> <span class="st">"% of substances with a DDD"</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
-<span>    panel.grid <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>    panel.border <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>    axis.line <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_line</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#333333"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>,</span>
-<span>    plot.title    <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span>, hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>    plot.subtitle <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0.5</span>, color <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span>,</span>
-<span>    plot.background <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_rect</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>,</span>
-<span>    plot.margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">32</span>, <span class="fl">8</span>, <span class="fl">8</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
-<p><img src="ddd-analysis_files/figure-html/ddd_coverage_viz-1.png" class="r-plt" alt="" width="960"></p>
+<div class="figure">
+<img src="fig-ddd-coverage.png" class="r-plt" alt="Share of Level-5 substances with an assigned DDD, by anatomical group. The label is that percentage." width="100%"><p class="caption">
+Share of Level-5 substances with an assigned DDD, by anatomical group.
+The label is that percentage.
+</p>
+</div>
 <p><strong>Interpretation</strong>:</p>
 <p>Coverage is the share of Level-5 substances in each anatomical group
 that have at least one assigned DDD. The figure prints that percentage
@@ -430,7 +399,7 @@ DDD.</li>
 </h2>
 <p>The WHO deliberately <strong>withholds</strong> DDDs for specific
 categories. This is not a data quality issue — it is by design.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Categorise the nature of missing DDDs</span></span>
 <span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>has_ddd <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -505,7 +474,7 @@ per patient.</p>
 <div class="section level3">
 <h3 id="worked-example">Worked Example<a class="anchor" aria-label="anchor" href="#worked-example"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Example: prescription records for 3 patients</span></span>
 <span><span class="va">prescriptions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
 <span>  patient_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -548,7 +517,7 @@ per patient.</p>
 <div class="section level3">
 <h3 id="aggregate-by-patient">Aggregate by Patient<a class="anchor" aria-label="anchor" href="#aggregate-by-patient"></a>
 </h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prescriptions</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span></span>
 <span>    <span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -588,7 +557,7 @@ per patient.</p>
 <p>The standard population-level metric in drug utilisation
 research:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">DID</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">Total DDDs consumed in period</mtext><mrow><mtext mathvariant="normal">Population</mtext><mo>×</mo><mtext mathvariant="normal">Days in period</mtext></mrow></mfrac><mo>×</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">\text{DID} = \frac{\text{Total DDDs consumed in period}}{\text{Population} \times \text{Days in period}} \times 1000</annotation></semantics></math></p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Hypothetical: national paracetamol consumption over 1 year</span></span>
 <span><span class="va">total_paracetamol_ddds</span> <span class="op">&lt;-</span> <span class="fl">850000000</span>  <span class="co"># 850 million DDDs</span></span>
 <span><span class="va">population</span>             <span class="op">&lt;-</span> <span class="fl">68000000</span>    <span class="co"># 68 million inhabitants</span></span>
@@ -605,7 +574,7 @@ every 1000 people in the population use one DDD of paracetamol.</p>
 <h2 id="ddd-by-route-of-administration">DDD by Route of Administration<a class="anchor" aria-label="anchor" href="#ddd-by-route-of-administration"></a>
 </h2>
 <p>Different routes often have different DDDs for the same drug:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span>, <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">adm_r</span><span class="op">)</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="va">adm_r</span> <span class="op">!=</span> <span class="st">""</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
@@ -647,7 +616,7 @@ reflecting the systemic drugs for which DDDs are most useful.</p>
 <div class="section level3">
 <h3 id="average-ddd-by-therapeutic-class">Average DDD by Therapeutic Class<a class="anchor" aria-label="anchor" href="#average-ddd-by-therapeutic-class"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Join DDD data with Level 4 classification</span></span>
 <span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span>, <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="va">adm_r</span> <span class="op">==</span> <span class="st">"O"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -694,7 +663,7 @@ potent drugs like ACE inhibitors need milligrams.</p>
 <div class="section level2">
 <h2 id="ddd-unit-distribution">DDD Unit Distribution<a class="anchor" aria-label="anchor" href="#ddd-unit-distribution"></a>
 </h2>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># What units do DDDs use?</span></span>
 <span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span>, <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">uom</span><span class="op">)</span>, <span class="va">uom</span> <span class="op">!=</span> <span class="st">"NA"</span>, <span class="va">uom</span> <span class="op">!=</span> <span class="st">""</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -754,7 +723,7 @@ potent drugs like ACE inhibitors need milligrams.</p>
 <div class="section level4">
 <h4 id="ignoring-route-of-administration">1. Ignoring Route of Administration<a class="anchor" aria-label="anchor" href="#ignoring-route-of-administration"></a>
 </h4>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Paracetamol has different DDDs for different routes</span></span>
 <span><span class="va">atc_ddd</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">atc_code</span> <span class="op">==</span> <span class="st">"N02BE01"</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ddd</span><span class="op">)</span>, <span class="va">ddd</span> <span class="op">!=</span> <span class="st">"NA"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -774,7 +743,7 @@ paracetamol, your numbers will be wrong. Always match on
 </h4>
 <p>A DDD of 3 g paired with tablets of 500 mg requires unit
 conversion:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ddd_g</span>  <span class="op">&lt;-</span> <span class="fl">3</span></span>
 <span><span class="va">ddd_mg</span> <span class="op">&lt;-</span> <span class="va">ddd_g</span> <span class="op">*</span> <span class="fl">1000</span>  <span class="co"># 3000 mg</span></span>
 <span><span class="va">tablets_per_ddd</span> <span class="op">&lt;-</span> <span class="va">ddd_mg</span> <span class="op">/</span> <span class="fl">500</span>  <span class="co"># 6 tablets per DDD</span></span></code></pre></div>
@@ -801,7 +770,7 @@ different doses.</p>
 <h2 id="live-ddd-retrieval">Live DDD Retrieval<a class="anchor" aria-label="anchor" href="#live-ddd-retrieval"></a>
 </h2>
 <p>For the latest DDD values, use the live API:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get current DDD data for a drug from WHO</span></span>
 <span><span class="va">aspirin_live</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_atc_data.html">get_atc_data</a></span><span class="op">(</span><span class="st">"N02BA01"</span><span class="op">)</span></span>
 <span><span class="va">aspirin_live</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">atc_code</span>, <span class="va">atc_name</span>, <span class="va">ddd</span>, <span class="va">uom</span>, <span class="va">adm_r</span>, <span class="va">note</span><span class="op">)</span></span></code></pre></div>
@@ -832,7 +801,7 @@ management.</p></li>
 <div class="section level2">
 <h2 id="session-information">Session Information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.1 (2026-06-24 ucrt)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>
@@ -868,8 +837,8 @@ management.</p></li>
 <span><span class="co">#&gt; [37] ragg_1.5.2         pkgconfig_2.0.3    desc_1.4.3         pkgdown_2.2.1     </span></span>
 <span><span class="co">#&gt; [41] pillar_1.11.1      bslib_0.12.0       gtable_0.3.6       glue_1.8.1        </span></span>
 <span><span class="co">#&gt; [45] systemfonts_1.3.2  xfun_0.60          tibble_3.3.1       tidyselect_1.2.1  </span></span>
-<span><span class="co">#&gt; [49] knitr_1.51         farver_2.1.2       htmltools_0.5.9    labeling_0.4.3    </span></span>
-<span><span class="co">#&gt; [53] rmarkdown_2.31     readr_2.2.0        compiler_4.6.1     S7_0.2.2</span></span></code></pre></div>
+<span><span class="co">#&gt; [49] knitr_1.51         farver_2.1.2       htmltools_0.5.9    rmarkdown_2.31    </span></span>
+<span><span class="co">#&gt; [53] readr_2.2.0        compiler_4.6.1     S7_0.2.2</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
