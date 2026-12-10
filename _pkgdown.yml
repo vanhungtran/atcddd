@@ -34,6 +34,7 @@ reference:
   - compute_did
   - ddd_availability
   - ddd_route_comparison
+  - ddd_route_reference
   - ddd_route_counts
   - ddd_unit_counts
   - atc_code_counts
@@ -43,6 +44,7 @@ reference:
   contents:
   - atc_children
   - atc_descendants
+  - atc_branch_counts
   - atc_level
   - atc_parent
   - normalize_atc_code

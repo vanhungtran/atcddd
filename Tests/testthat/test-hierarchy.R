@@ -1,5 +1,6 @@
 # atcddd: WHO ATC/DDD Crawler and Parser
-# Tests for atc_children(), atc_descendants(), atc_level(), atc_parent()
+# Tests for atc_children(), atc_descendants(), atc_branch_counts(),
+# atc_level(), atc_parent()
 #
 # Uses synthetic ATC codes (X prefix) to avoid dependency on real WHO data.
 
@@ -153,4 +154,63 @@ test_that("atc_descendants: leaf code returns empty", {
   descendants <- atc_descendants("X01AA01", data)
 
   expect_equal(length(descendants), 0L)
+})
+
+# ---------------------------------------------------------------------------
+# atc_branch_counts()
+# ---------------------------------------------------------------------------
+
+test_that("atc_branch_counts: X01AA on a six-code table", {
+  data <- data.frame(
+    atc_code = c("X", "X01", "X01A", "X01AA", "X01AA01", "X01AA02"),
+    atc_name = c(
+      "Test group", "Test therapeutic", "Test pharmacological",
+      "Test chemical", "testolone", "fictimab"
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  # Default max_level is 4, so the Level 4 root is the only row.
+  # Level 5 substances still count.
+  shallow <- atc_branch_counts("X01AA", data)
+
+  expect_named(
+    shallow,
+    c("atc_code", "atc_name", "parent_code", "level", "n_substances")
+  )
+  expect_equal(shallow$atc_code, "X01AA")
+  expect_equal(shallow$atc_name, "Test chemical")
+  expect_equal(shallow$n_substances, 2L)
+  expect_equal(shallow$parent_code, "X01A")
+  expect_equal(shallow$level, 4L)
+
+  counts <- atc_branch_counts("X01AA", data, max_level = 5L)
+
+  expect_equal(counts$atc_code, c("X01AA", "X01AA01", "X01AA02"))
+  i <- match("X01AA", counts$atc_code)
+  expect_equal(counts$n_substances[i], 2L)
+  expect_equal(counts$parent_code[i], "X01A")
+  expect_equal(counts$level[i], 4L)
+  j <- match("X01AA01", counts$atc_code)
+  expect_equal(counts$n_substances[j], 1L)
+  expect_equal(counts$parent_code[j], "X01AA")
+  expect_equal(counts$atc_name[j], "testolone")
+  expect_equal(counts$level, c(4L, 5L, 5L))
+})
+
+
+test_that("atc_branch_counts: absent root is still one row", {
+  data <- data.frame(
+    atc_code = c("X01AA01", "X01AA02"),
+    stringsAsFactors = FALSE
+  )
+
+  counts <- atc_branch_counts("X01AA", data, max_level = 5L)
+
+  expect_equal(counts$atc_code, c("X01AA", "X01AA01", "X01AA02"))
+  expect_equal(counts$n_substances, c(2L, 1L, 1L))
+  expect_equal(counts$parent_code, c("X01A", "X01AA", "X01AA"))
+  expect_true(all(is.na(counts$atc_name)))
+  expect_error(atc_branch_counts("X01AA", data, max_level = 3L), "max_level")
+  expect_error(atc_branch_counts("not-a-code", data))
 })

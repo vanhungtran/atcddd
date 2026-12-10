@@ -1,7 +1,7 @@
 # atcddd: WHO ATC/DDD Crawler and Parser
 # Tests for DDD computation functions (compute_ddd, compute_did,
-# ddd_availability, ddd_route_comparison, ddd_route_counts,
-# atc_code_counts, ddd_unit_counts)
+# ddd_availability, ddd_route_comparison, ddd_route_reference,
+# ddd_route_counts, atc_code_counts, ddd_unit_counts)
 #
 # All tests use synthetic test fixtures (inst/extdata/synthetic_ddd.csv).
 # No real WHO data is distributed with this package.
@@ -222,14 +222,37 @@ test_that("ddd_availability: returns tibble with expected columns", {
   avail <- ddd_availability()
 
   expect_s3_class(avail, "tbl_df")
-  expect_true(
-    all(c("anatomical_group", "group_name", "total_substances",
-          "with_ddd", "pct_with_ddd") %in% names(avail))
+  expect_named(
+    avail,
+    c("anatomical_group", "group_name", "total_substances",
+      "with_ddd", "without_ddd", "pct_with_ddd")
   )
   expect_type(avail$total_substances, "integer")
   expect_type(avail$with_ddd, "integer")
+  expect_type(avail$without_ddd, "integer")
   expect_type(avail$pct_with_ddd, "double")
+  expect_equal(avail$with_ddd + avail$without_ddd, avail$total_substances)
   expect_true(all(avail$pct_with_ddd >= 0 & avail$pct_with_ddd <= 100))
+})
+
+
+test_that("ddd_availability: without_ddd is the complement of with_ddd", {
+  # X01AA02 has a DDD and a missing route. It still counts as with_ddd.
+  # X01AA03 has no numeric DDD.
+  avail <- ddd_availability(data.frame(
+    atc_code = c("X01AA01", "X01AA01", "X01AA02", "X01AA03"),
+    atc_name = c("testolone", "testolone", "fictimab", "nodddol"),
+    ddd = c(1, NA, 0.5, NA),
+    uom = "g",
+    adm_r = c("O", "P", NA, "O"),
+    stringsAsFactors = FALSE
+  ))
+
+  expect_equal(avail$anatomical_group, "X")
+  expect_equal(avail$total_substances, 3L)
+  expect_equal(avail$with_ddd, 2L)
+  expect_equal(avail$without_ddd, 1L)
+  expect_equal(avail$with_ddd + avail$without_ddd, avail$total_substances)
 })
 
 
@@ -329,6 +352,107 @@ test_that("ddd_route_comparison: a code below Level 4 is an error", {
   expect_error(ddd_route_comparison("X01"), "Level 4")
   expect_error(ddd_route_comparison(c("X01AA01", "X01")), "Level 4")
   expect_error(ddd_route_comparison(character()), "character")
+})
+
+
+# ---------------------------------------------------------------------------
+# ddd_route_reference()
+# ---------------------------------------------------------------------------
+
+test_that("ddd_route_reference: oral 1 g is the reference for parenteral 0.5 g", {
+  ref <- ddd_route_reference(
+    "X01AA01",
+    data = data.frame(
+      atc_code = c("X01AA01", "X01AA01", "X01AA01"),
+      atc_name = "testolone",
+      ddd = c(0.5, NA, 1),
+      uom = "g",
+      adm_r = c("P", "R", "O"),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  expect_s3_class(ref, "tbl_df")
+  expect_named(
+    ref,
+    c("atc_code", "atc_name", "adm_r", "route_label", "ddd", "uom",
+      "is_reference", "ddd_in_reference_unit", "ratio")
+  )
+  # The missing DDD on route R is dropped. Oral is first.
+  expect_equal(ref$adm_r, c("O", "P"))
+  expect_equal(ref$route_label, c("Oral", "Parenteral"))
+  expect_equal(ref$is_reference, c(TRUE, FALSE))
+  expect_equal(ref$ddd, c(1, 0.5))
+  expect_equal(ref$ddd_in_reference_unit, c(1, 0.5))
+  expect_equal(ref$ratio, c(1, 0.5))
+})
+
+
+test_that("ddd_route_reference: mg converts into a reference in g", {
+  ref <- ddd_route_reference(
+    "x01aa01",
+    data = data.frame(
+      atc_code = "X01AA01",
+      atc_name = "testolone",
+      ddd = c(10, 1),
+      uom = c("mg", "g"),
+      adm_r = c("P", "O"),
+      stringsAsFactors = FALSE
+    ),
+    reference = " o "
+  )
+
+  expect_equal(ref$atc_code, c("X01AA01", "X01AA01"))
+  expect_equal(ref$adm_r, c("O", "P"))
+  expect_equal(ref$is_reference, c(TRUE, FALSE))
+  expect_equal(ref$ddd_in_reference_unit, c(1, 0.01))
+  expect_equal(ref$ratio, c(1, 0.01))
+})
+
+
+test_that("ddd_route_reference: a missing reference route leaves ratio NA", {
+  raw <- data.frame(
+    atc_code = "X01AA01",
+    atc_name = "testolone",
+    ddd = c(1, 0.5),
+    uom = "g",
+    adm_r = c("O", "P"),
+    stringsAsFactors = FALSE
+  )
+
+  expect_message(
+    ref <- ddd_route_reference("X01AA01", data = raw, reference = "R"),
+    "absent"
+  )
+
+  expect_equal(ref$adm_r, c("O", "P"))
+  expect_equal(ref$is_reference, c(FALSE, FALSE))
+  expect_true(all(is.na(ref$ddd_in_reference_unit)))
+  expect_true(all(is.na(ref$ratio)))
+
+  expect_message(
+    empty <- ddd_route_reference(
+      "X01AA01",
+      data = data.frame(
+        atc_code = "X01AA02",
+        atc_name = "fictimab",
+        ddd = 1,
+        uom = "g",
+        adm_r = "O",
+        stringsAsFactors = FALSE
+      )
+    ),
+    "No DDD entries"
+  )
+  expect_equal(nrow(empty), 0L)
+  expect_named(
+    empty,
+    c("atc_code", "atc_name", "adm_r", "route_label", "ddd", "uom",
+      "is_reference", "ddd_in_reference_unit", "ratio")
+  )
+
+  expect_error(ddd_route_reference("X01"), "Level 4")
+  expect_error(ddd_route_reference(c("X01AA01", "X01AA02")), "one")
 })
 
 

@@ -56,5 +56,6 @@ ddd_route_comparison(c("N02BE01", "G03CA03"))
 }
 \seealso{
 \code{\link{compute_ddd}} for DDD computation,
+\code{\link{ddd_route_reference}} for ratios against one route,
 \code{\link{ddd_route_counts}} for substance counts by route.
 }

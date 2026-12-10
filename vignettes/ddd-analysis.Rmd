@@ -137,6 +137,19 @@ cov
 knitr::include_graphics("fig-ddd-coverage.png")
 ```
 
+```{r ddd_coverage_split, echo = FALSE, out.width = "100%", fig.cap = "Substances with an assigned DDD (solid) and without one (pale), by anatomical group. The pale length is the missing share."}
+knitr::include_graphics("fig-coverage-split.png")
+```
+
+```{r route_reference_viz, echo = FALSE, out.width = "100%", fig.cap = "Sumatriptan (N02CC01). Each point is a route DDD on the oral scale. The line is the oral DDD, 50 mg."}
+knitr::include_graphics("fig-route-reference.png")
+```
+
+The split bar uses `without_ddd` from `ddd_availability()`. The solid part is
+substances with a DDD and the pale part is substances without one.
+`ddd_route_reference()` puts every route of one substance on the scale of a
+reference route. For sumatriptan the reference is oral, 50 mg.
+
 **Interpretation**:
 
 Coverage is the share of Level-5 substances in each anatomical group that have

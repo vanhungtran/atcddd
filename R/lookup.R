@@ -145,3 +145,119 @@ atc_descendants <- function(code, data, max_level = 5L) {
 
   sort(result)
 }
+
+#' Count Level-5 substances on each code in an ATC branch
+#'
+#' @description
+#' Returns the requested code and every descendant that is present in
+#' `data`, down to `max_level`, with the number of distinct Level-5
+#' substances under each code. Codes that are not in `data` are not
+#' invented. The requested code is always one row, even when `data` does
+#' not contain it.
+#'
+#' @param code Character scalar. An ATC code. Normalised before use.
+#' @param data Data frame with an `atc_code` column. When `atc_name` is
+#'   present, that name is copied onto codes that have one.
+#' @param max_level Integer from 1 to 5, and at least the level of
+#'   `code`. Codes deeper than `max_level` are left out of the table.
+#'   Default is 4.
+#'
+#' @details
+#' A descendant is a code in `data` that, after normalisation, starts
+#' with `code` and sits at a deeper [atc_level()]. `parent_code` is the
+#' immediate parent from [atc_parent()]; it is `NA` for a Level-1 code.
+#' `n_substances` counts distinct Level-5 codes in the whole of `data`
+#' that equal the node or start with it, including Level-5 codes that
+#' `max_level` leaves out of the table. A Level-5 node has
+#' `n_substances` 1 when that code is in `data`, and 0 when it is not.
+#'
+#' @return A [tibble][tibble::tibble] with columns:
+#'   \describe{
+#'     \item{`atc_code`}{Code in the branch.}
+#'     \item{`atc_name`}{Name from `data`, or `NA`.}
+#'     \item{`parent_code`}{Immediate ATC parent. `NA` for a Level-1 code.}
+#'     \item{`level`}{Hierarchy level, 1 to 5.}
+#'     \item{`n_substances`}{Distinct Level-5 substances under the code.}
+#'   }
+#'   Ordered by `level`, then `atc_code`.
+#'
+#' @examples
+#' codes <- data.frame(
+#'   atc_code = c("X", "X01", "X01A", "X01AA", "X01AA01", "X01AA02"),
+#'   atc_name = c(
+#'     "Test group", "Test therapeutic", "Test pharmacological",
+#'     "Test chemical", "testolone", "fictimab"
+#'   )
+#' )
+#' atc_branch_counts("X01AA", codes, max_level = 5)
+#'
+#' @seealso [atc_children()], [atc_descendants()], [atc_parent()]
+#' @export
+atc_branch_counts <- function(code, data, max_level = 4L) {
+  code <- normalize_atc_code(code)
+  stopifnot(
+    is_scalar_character(code),
+    is_valid_atc_code(code),
+    is.data.frame(data),
+    "atc_code" %in% names(data)
+  )
+
+  root_level <- atc_level(code)
+  if (length(max_level) != 1L || is.na(max_level) || !is.numeric(max_level)) {
+    cli::cli_abort(paste(
+      "{.arg max_level} must be an integer from 1 to 5,",
+      "and at least the level of {.arg code} ({root_level})."
+    ))
+  }
+  max_int <- suppressWarnings(as.integer(max_level))
+  whole <- !is.na(max_int) && max_level == max_int
+  if (!whole || max_int < 1L || max_int > 5L || max_int < root_level) {
+    cli::cli_abort(paste(
+      "{.arg max_level} must be an integer from 1 to 5,",
+      "and at least the level of {.arg code} ({root_level})."
+    ))
+  }
+  max_level <- max_int
+
+  codes_norm <- normalize_atc_code(data[["atc_code"]])
+  levels <- atc_level(codes_norm)
+  valid <- !is.na(codes_norm) & nzchar(codes_norm) & !is.na(levels)
+  codes_for_prefix <- codes_norm
+  codes_for_prefix[is.na(codes_for_prefix)] <- ""
+  deeper <- valid & levels > root_level & levels <= max_level &
+    startsWith(codes_for_prefix, code)
+  same <- valid & codes_norm == code
+  keep <- deeper | same
+  keep[is.na(keep)] <- FALSE
+
+  branch_codes <- unique(codes_norm[keep])
+  if (!code %in% branch_codes) {
+    branch_codes <- c(code, branch_codes)
+  }
+
+  substances <- unique(codes_norm[valid & levels == 5L])
+  n_sub <- vapply(branch_codes, function(node) {
+    as.integer(sum(startsWith(substances, node)))
+  }, integer(1L), USE.NAMES = FALSE)
+
+  atc_name <- rep(NA_character_, length(branch_codes))
+  if ("atc_name" %in% names(data)) {
+    stored <- as.character(data[["atc_name"]])
+    for (i in seq_along(branch_codes)) {
+      hit <- which(valid & codes_norm == branch_codes[[i]])
+      if (length(hit) == 0L) next
+      vals <- stored[hit]
+      vals <- vals[!is.na(vals)]
+      if (length(vals) > 0L) atc_name[[i]] <- vals[[1L]]
+    }
+  }
+
+  out <- tibble::tibble(
+    atc_code = branch_codes,
+    atc_name = atc_name,
+    parent_code = atc_parent(branch_codes),
+    level = atc_level(branch_codes),
+    n_substances = n_sub
+  )
+  dplyr::arrange(out, .data$level, .data$atc_code)
+}

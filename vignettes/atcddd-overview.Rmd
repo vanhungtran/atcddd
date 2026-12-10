@@ -249,6 +249,15 @@ atc_children("X01AA", codes)
 atc_descendants("X01", codes)
 ```
 
+### `atc_branch_counts()`
+
+One row per code in a branch. `n_substances` is the number of Level-5
+codes under that node.
+
+```{r atc-branch-counts}
+atc_branch_counts("X01", codes, max_level = 5)
+```
+
 ### `get_atc_hierarchy()` / `get_atc_data()`
 
 Live WHO lookups (internet required). Prefer these when you need children
@@ -283,9 +292,19 @@ All WHO DDD rows for one ATC code (by route).
 ddd_route_comparison("X01AA01", data = ddd)
 ```
 
+### `ddd_route_reference()`
+
+The same rows on the scale of one route. `ratio` is 1 for that route.
+
+```{r ddd-route-reference}
+ref <- ddd_route_reference("X01AA01", data = ddd, reference = "O")
+ref[, c("adm_r", "route_label", "ddd", "uom", "is_reference", "ratio")]
+```
+
 ### `ddd_availability()`
 
-Share of substances with a DDD, by Level-1 group.
+Share of substances with a DDD, by Level-1 group. `without_ddd` is the
+remainder.
 
 ```{r ddd-availability}
 ddd_availability(ddd)

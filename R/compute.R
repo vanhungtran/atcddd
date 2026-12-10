@@ -600,7 +600,11 @@ compute_did <- function(ddd_data, population, days) {
 #'       \code{"Alimentary tract and metabolism"}).}
 #'     \item{\code{total_substances}}{Number of unique ATC Level-5 substances
 #'       in that group.}
-#'     \item{\code{with_ddd}}{Number of substances with an assigned DDD.}
+#'     \item{\code{with_ddd}}{Number of substances with an assigned DDD
+#'       (\code{ddd_numeric} is not missing). A substance with at least one
+#'       such row counts once. Rows are not filtered on \code{adm_r}.}
+#'     \item{\code{without_ddd}}{Number of substances with no assigned DDD
+#'       (\code{total_substances - with_ddd}).}
 #'     \item{\code{pct_with_ddd}}{Percentage of substances with an assigned
 #'       DDD.}
 #'   }
@@ -638,6 +642,7 @@ ddd_availability <- function(data = NULL) {
       .groups = "drop"
     ) |>
     dplyr::mutate(
+      without_ddd = .data$total_substances - .data$with_ddd,
       pct_with_ddd = round(
         .data$with_ddd / .data$total_substances * 100, 1
       )
@@ -657,6 +662,7 @@ ddd_availability <- function(data = NULL) {
       "group_name",
       "total_substances",
       "with_ddd",
+      "without_ddd",
       "pct_with_ddd"
     )
 
@@ -711,6 +717,7 @@ ddd_availability <- function(data = NULL) {
 #' }
 #'
 #' @seealso \code{\link{compute_ddd}} for DDD computation,
+#'   \code{\link{ddd_route_reference}} for ratios against one route,
 #'   \code{\link{ddd_route_counts}} for substance counts by route.
 #' @export
 ddd_route_comparison <- function(atc_code, data = NULL) {
@@ -760,6 +767,177 @@ ddd_route_comparison <- function(atc_code, data = NULL) {
     dplyr::arrange(.data$atc_code, is.na(.data$adm_r), .data$adm_r)
 
   tibble::as_tibble(result)
+}
+
+#' Express each route's DDD in one reference unit
+#'
+#' @description
+#' Returns one row per administration route for a single Level 4 or Level 5
+#' ATC code. Each DDD is converted into the unit of a reference route, and
+#' \code{ratio} is that converted value divided by the reference DDD. The
+#' reference route defaults to oral (\code{"O"}).
+#'
+#' @details
+#' Rows with a missing numeric DDD or a missing route are dropped.
+#' \code{reference} is matched to \code{adm_r} after trimming and ignoring
+#' case. The \code{adm_r} value in the result is the code stored in
+#' \code{data}. The reference row is first. The other rows follow in
+#' \code{adm_r} order.
+#'
+#' \code{ddd_in_reference_unit} converts \code{ddd} into the reference row's
+#' unit. \code{ratio} is that value divided by the reference DDD. Both are
+#' \code{NA} when the reference route is absent, when the units cannot be
+#' converted, or when the reference DDD is 0. If the code has no DDD rows,
+#' the function sends a message and returns a 0-row tibble.
+#'
+#' @param atc_code One ATC code, Level 4 or Level 5.
+#' @param data Optional pre-loaded DDD data frame. If \code{NULL}, the
+#'   cached database is loaded automatically, as in
+#'   \code{\link{ddd_route_comparison}}.
+#' @param reference One route code. Default \code{"O"} (oral).
+#'
+#' @return A \link[tibble]{tibble} with columns:
+#'   \describe{
+#'     \item{\code{atc_code}}{The ATC code.}
+#'     \item{\code{atc_name}}{The drug name, or \code{NA} when the source
+#'       table has no \code{atc_name} column.}
+#'     \item{\code{adm_r}}{Administration route, as stored in \code{data}.}
+#'     \item{\code{route_label}}{Route name. Unknown codes stay as
+#'       \code{adm_r}.}
+#'     \item{\code{ddd}}{Numeric DDD (\code{ddd_numeric}).}
+#'     \item{\code{uom}}{Unit of \code{ddd}.}
+#'     \item{\code{is_reference}}{\code{TRUE} for the row whose route matches
+#'       \code{reference}.}
+#'     \item{\code{ddd_in_reference_unit}}{\code{ddd} in the reference
+#'       route's unit.}
+#'     \item{\code{ratio}}{\code{ddd_in_reference_unit} divided by the
+#'       reference DDD.}
+#'   }
+#'
+#' @examples
+#' ddd_route_reference(
+#'   "X01AA01",
+#'   data = data.frame(
+#'     atc_code = c("X01AA01", "X01AA01"),
+#'     atc_name = c("testolone", "testolone"),
+#'     ddd = c(1, 0.5),
+#'     uom = c("g", "g"),
+#'     adm_r = c("O", "P")
+#'   )
+#' )
+#'
+#' @seealso \code{\link{ddd_route_comparison}} for the route table,
+#'   \code{\link{compute_ddd}} for prescription DDD ratios.
+#' @export
+ddd_route_reference <- function(atc_code, data = NULL, reference = "O") {
+  if (!is.character(atc_code) || length(atc_code) != 1L || anyNA(atc_code)) {
+    cli::cli_abort("{.arg atc_code} must be one Level 4 or Level 5 ATC code.")
+  }
+
+  code <- normalize_atc_code(atc_code)
+  lvl <- atc_level(code)
+  if (length(lvl) != 1L || is.na(lvl) || !(lvl %in% c(4L, 5L))) {
+    cli::cli_abort(paste(
+      "{.arg atc_code} must be one Level 4 or Level 5 ATC code.",
+      "Got {.val {code}} (Level {.val {lvl}})."
+    ))
+  }
+
+  if (!is.character(reference) || length(reference) != 1L ||
+      anyNA(reference) || !nzchar(trimws(reference))) {
+    cli::cli_abort("{.arg reference} must be one route code.")
+  }
+  ref_key <- tolower(trimws(reference))
+
+  empty <- tibble::tibble(
+    atc_code = character(),
+    atc_name = character(),
+    adm_r = character(),
+    route_label = character(),
+    ddd = numeric(),
+    uom = character(),
+    is_reference = logical(),
+    ddd_in_reference_unit = numeric(),
+    ratio = numeric()
+  )
+
+  ddd_data <- .load_ddd_data(data)
+  required <- c("atc_code", "adm_r", "uom", "ddd_numeric")
+  missing <- setdiff(required, names(ddd_data))
+  if (length(missing) > 0L) {
+    cli::cli_abort("DDD data must contain columns {.field {missing}}.")
+  }
+
+  ddd_data <- ddd_data |>
+    dplyr::mutate(atc_code = normalize_atc_code(.data$atc_code))
+  if (!"atc_name" %in% names(ddd_data)) {
+    ddd_data$atc_name <- NA_character_
+  }
+
+  kept <- ddd_data |>
+    dplyr::filter(
+      .data$atc_code == code,
+      !is.na(.data$ddd_numeric),
+      !is.na(.data$adm_r)
+    )
+
+  if (nrow(kept) == 0L) {
+    cli::cli_inform("No DDD entries found for ATC code {.val {code}}.")
+    return(empty)
+  }
+
+  kept <- tibble::tibble(
+    atc_code = rep(code, nrow(kept)),
+    atc_name = as.character(kept$atc_name),
+    adm_r = as.character(kept$adm_r),
+    ddd = as.numeric(kept$ddd_numeric),
+    uom = as.character(kept$uom),
+    is_reference = tolower(trimws(as.character(kept$adm_r))) == ref_key
+  )
+  kept <- dplyr::arrange(kept, dplyr::desc(.data$is_reference), .data$adm_r)
+
+  n <- nrow(kept)
+  ddd_in_reference_unit <- rep(NA_real_, n)
+  ratio <- rep(NA_real_, n)
+
+  if (!any(kept$is_reference)) {
+    cli::cli_inform(paste(
+      "Reference route {.val {trimws(reference)}} is absent",
+      "for ATC code {.val {code}}."
+    ))
+  } else {
+    ref_i <- which(kept$is_reference)[[1L]]
+    ref_uom <- kept$uom[[ref_i]]
+    ref_ddd <- kept$ddd[[ref_i]]
+    for (i in seq_len(n)) {
+      converted <- .ddd_convert(
+        kept$ddd[[i]],
+        from_unit = kept$uom[[i]],
+        to_unit = ref_uom
+      )
+      if (length(converted) != 1L) {
+        converted <- NA_real_
+      }
+      ddd_in_reference_unit[[i]] <- converted
+      if (is.na(converted) || is.na(ref_ddd) || ref_ddd == 0) {
+        ratio[[i]] <- NA_real_
+      } else {
+        ratio[[i]] <- converted / ref_ddd
+      }
+    }
+  }
+
+  tibble::tibble(
+    atc_code = kept$atc_code,
+    atc_name = kept$atc_name,
+    adm_r = kept$adm_r,
+    route_label = .ddd_route_label(kept$adm_r),
+    ddd = kept$ddd,
+    uom = kept$uom,
+    is_reference = kept$is_reference,
+    ddd_in_reference_unit = ddd_in_reference_unit,
+    ratio = ratio
+  )
 }
 
 #' Count substances with a DDD by anatomical group and route

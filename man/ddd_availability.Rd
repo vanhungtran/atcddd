@@ -20,7 +20,11 @@ A \link[tibble]{tibble} with columns:
 \code{"Alimentary tract and metabolism"}).}
 \item{\code{total_substances}}{Number of unique ATC Level-5 substances
 in that group.}
-\item{\code{with_ddd}}{Number of substances with an assigned DDD.}
+\item{\code{with_ddd}}{Number of substances with an assigned DDD
+(\code{ddd_numeric} is not missing). A substance with at least one
+such row counts once. Rows are not filtered on \code{adm_r}.}
+\item{\code{without_ddd}}{Number of substances with no assigned DDD
+(\code{total_substances - with_ddd}).}
 \item{\code{pct_with_ddd}}{Percentage of substances with an assigned
 DDD.}
 }

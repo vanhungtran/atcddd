@@ -277,6 +277,14 @@ atc_codes %>%
 knitr::include_graphics("fig-branch-n.png")
 ```
 
+```{r branch_icicle, echo = FALSE, out.width = "100%", fig.cap = "Nervous-system subgroups. The width of each block is the number of Level-5 substances under that code."}
+knitr::include_graphics("fig-branch-icicle.png")
+```
+
+`atc_branch_counts()` returns those widths. Each block is one code, and the
+width is the number of Level-5 substances under it. N04 (39 substances) sits
+between N03 and N05; the block is too narrow for a label.
+
 ---
 
 # Practical Recipes

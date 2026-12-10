@@ -2,6 +2,10 @@
 
 ## Changes
 
+- `ddd_availability()` adds `without_ddd` (`total_substances - with_ddd`).
+  `ddd_route_reference()` puts each route's DDD in a reference route's unit
+  and reports the ratio to that route. `atc_branch_counts()` counts Level-5
+  substances on each code in a branch.
 - `normalize_atc_code()` removes separators, so `"X01-AA-01"` becomes
   `"X01AA01"`.
 - `ddd_route_comparison()` accepts several Level 4 or 5 codes and returns
@@ -69,7 +73,7 @@
 
 ## Package structure
 
-- 32 exported functions across 16 R source files.
+- 34 exported functions across 16 R source files.
 - Three-layer architecture: HTTP retrieval (httr2) → parsing (rvest) → offline
   search, resolution, and computation (dplyr/tidyr).
 - Two-layer caching: filesystem cache for raw HTTP responses (memoise), in-memory
