@@ -474,13 +474,25 @@ rectal routes in this data snapshot. Many other drugs do differ by route
 parenteral (IV) aspirin has a DDD of just <strong>1 g</strong>. This
 makes sense — IV administration bypasses first-pass metabolism, so less
 drug is needed for the same effect.</p>
+<p><code><a href="../reference/ddd_route_reference.html">ddd_route_reference()</a></code> expresses every route in the unit
+of a reference route. The oral DDD is the reference, so its ratio is 1
+and the parenteral ratio is one third.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ddd_route_reference.html">ddd_route_reference</a></span><span class="op">(</span><span class="st">"N02BA01"</span>, reference <span class="op">=</span> <span class="st">"O"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">adm_r</span>, <span class="va">route_label</span>, <span class="va">ddd</span>, <span class="va">uom</span>, <span class="va">is_reference</span>, <span class="va">ratio</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 6</span></span></span>
+<span><span class="co">#&gt;   adm_r route_label   ddd uom   is_reference ratio</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> O     Oral            3 g     TRUE         1    </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> P     Parenteral      1 g     FALSE        0.333</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> R     Rectal          3 g     FALSE        1</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="mixed-routes-in-practice">Mixed Routes in Practice<a class="anchor" aria-label="anchor" href="#mixed-routes-in-practice"></a>
 </h3>
 <p>If your prescription data contains multiple administration routes,
 you must specify <code>adm_r</code> so the correct DDD is used.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mixed_route_rx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  patient_id    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  drug_name     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aspirin"</span>, <span class="st">"aspirin (IV)"</span><span class="op">)</span>,</span>
@@ -539,7 +551,7 @@ combinations, vaccines, etc.).</p>
 <p>The <code><a href="../reference/ddd_availability.html">ddd_availability()</a></code> function gives you an immediate
 overview of which anatomical groups have good DDD coverage and which do
 not.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ddd_availability.html">ddd_availability</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 14 × 6</span></span></span>
 <span><span class="co">#&gt;    anatomical_group group_name             total_substances with_ddd without_ddd</span></span>
@@ -576,7 +588,7 @@ One<a class="anchor" aria-label="anchor" href="#what-happens-when-you-try-to-com
 </h3>
 <p><code><a href="../reference/compute_ddd.html">compute_ddd()</a></code> will warn you and return <code>NA</code>
 in the <code>ddd_ratio</code> column.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">missing_rx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  atc_code      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N02BA01"</span>, <span class="st">"A01AB08"</span><span class="op">)</span>,</span>
 <span>  drug_name     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aspirin"</span>, <span class="st">"neomycin"</span><span class="op">)</span>,</span>
@@ -617,7 +629,7 @@ from DDD-based analyses and note this in your limitations section</li>
 <strong>Consider alternatives</strong> — for very low coverage
 datasets, raw <code>total_amount</code> may be a more honest metric</li>
 </ol>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Count drugs with and without DDDs in your dataset</span></span>
 <span><span class="va">result_missing</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
@@ -645,7 +657,7 @@ workflow is:</p>
 </h3>
 <p>Use <code><a href="../reference/resolve_batch.html">resolve_batch()</a></code> to convert a list of drug names into
 ATC codes, working entirely offline against the cached database.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">drug_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aspirin"</span>, <span class="st">"atorvastatin"</span>, <span class="st">"metformin"</span>, <span class="st">"atenolol"</span><span class="op">)</span></span>
 <span><span class="va">resolved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resolve_batch.html">resolve_batch</a></span><span class="op">(</span><span class="va">drug_names</span>, source <span class="op">=</span> <span class="st">"local"</span><span class="op">)</span></span>
 <span><span class="va">resolved</span></span>
@@ -664,7 +676,7 @@ DDD for each drug.</p>
 <div class="section level3">
 <h3 id="step-2-build-prescription-records">Step 2: Build Prescription Records<a class="anchor" aria-label="anchor" href="#step-2-build-prescription-records"></a>
 </h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  drug_name     <span class="op">=</span> <span class="va">drug_names</span>,</span>
 <span>  quantity      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">30</span>, <span class="fl">90</span>, <span class="fl">28</span><span class="op">)</span>,</span>
@@ -676,7 +688,7 @@ DDD for each drug.</p>
 <h3 id="step-3-join-compute-ddds-and-compute-did">Step 3: Join, Compute DDDs, and Compute DID<a class="anchor" aria-label="anchor" href="#step-3-join-compute-ddds-and-compute-did"></a>
 </h3>
 <p>Pipe the entire workflow together with <code>%&gt;%</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rx</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">resolved</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drug_name"</span> <span class="op">=</span> <span class="st">"query"</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="../reference/compute_ddd.html">compute_ddd</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -710,7 +722,7 @@ prescription records — the only limit is your computer’s memory.</p>
 </h4>
 <p>Before running any analysis, check how many of your drugs have DDDs.
 Low coverage can invalidate your conclusions.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ddd_availability.html">ddd_availability</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">pct_with_ddd</span> <span class="op">&lt;</span> <span class="fl">50</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">anatomical_group</span>, <span class="va">group_name</span>, <span class="va">pct_with_ddd</span><span class="op">)</span></span>
@@ -803,7 +815,7 @@ metrics runs in a few lines of code.</p></li>
 <div class="section level2">
 <h2 id="session-information">Session Information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.1 (2026-06-24 ucrt)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>
