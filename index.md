@@ -276,6 +276,7 @@ atc_level(c("N", "N02", "N02BE01")) # → 1, 2, 5
 is_valid_atc_code(c("N02BE01", "C10AA05", "garbage"))
 # [1]  TRUE  TRUE FALSE
 normalize_atc_code(" n02be01 ")  # → "N02BE01"
+normalize_atc_code("X01-AA-01")   # → "X01AA01"
 ```
 
 **🌐 WHO Data Crawling** — *Live retrieval with caching*

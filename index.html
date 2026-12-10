@@ -523,7 +523,8 @@ atcddd
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/is_valid_atc_code.html">is_valid_atc_code</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N02BE01"</span>, <span class="st">"C10AA05"</span>, <span class="st">"garbage"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># [1]  TRUE  TRUE FALSE</span></span>
-<span><span class="fu"><a href="reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">" n02be01 "</span><span class="op">)</span>  <span class="co"># → "N02BE01"</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">" n02be01 "</span><span class="op">)</span>  <span class="co"># → "N02BE01"</span></span>
+<span><span class="fu"><a href="reference/normalize_atc_code.html">normalize_atc_code</a></span><span class="op">(</span><span class="st">"X01-AA-01"</span><span class="op">)</span>   <span class="co"># → "X01AA01"</span></span></code></pre></div>
 </details><details><summary><b>🌐 WHO Data Crawling</b> — <i>Live retrieval with caching</i>
 </summary><p><br></p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">

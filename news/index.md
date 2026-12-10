@@ -4,6 +4,8 @@
 
 ### Changes
 
+- [`normalize_atc_code()`](https://vanhungtran.github.io/atcddd/reference/normalize_atc_code.md)
+  removes separators, so `"X01-AA-01"` becomes `"X01AA01"`.
 - [`ddd_route_comparison()`](https://vanhungtran.github.io/atcddd/reference/ddd_route_comparison.md)
   accepts several Level 4 or 5 codes and returns one table, ordered by
   code and route.

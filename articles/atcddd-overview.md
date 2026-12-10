@@ -129,7 +129,7 @@ Uppercase and strip separators.
 normalize_atc_code("x01aa01")
 #> [1] "X01AA01"
 normalize_atc_code("X01-AA-01")
-#> [1] "X01-AA-01"
+#> [1] "X01AA01"
 ```
 
 ### `preprocess_drug_name()`

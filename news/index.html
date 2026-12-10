@@ -49,6 +49,8 @@
 <div class="section level3">
 <h3 id="changes-0-2-0">Changes<a class="anchor" aria-label="anchor" href="#changes-0-2-0"></a></h3>
 <ul><li>
+<code><a href="../reference/normalize_atc_code.html">normalize_atc_code()</a></code> removes separators, so <code>"X01-AA-01"</code> becomes <code>"X01AA01"</code>.</li>
+<li>
 <code><a href="../reference/ddd_route_comparison.html">ddd_route_comparison()</a></code> accepts several Level 4 or 5 codes and returns one table, ordered by code and route. <code><a href="../reference/ddd_route_counts.html">ddd_route_counts()</a></code>, <code><a href="../reference/atc_code_counts.html">atc_code_counts()</a></code>, and <code><a href="../reference/ddd_unit_counts.html">ddd_unit_counts()</a></code> summarise administration routes, hierarchy levels, and DDD unit families.</li>
 <li>README and vignette figures use the NPG palette (teal, coral, sky, peach, navy), with white panels and L-shaped axes. Plot generators read <code>SCIFIG_SKILL</code> / <code>SCIFIG_PYTHON</code> from the environment.</li>
 <li>Overview vignette (<code>vignettes/atcddd-overview.Rmd</code>) walks through each exported function with runnable synthetic-data examples, following the architecture figure stages (download, validate, resolve, hierarchy, DDD/DID, export).</li>

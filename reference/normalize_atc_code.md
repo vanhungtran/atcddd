@@ -1,8 +1,8 @@
 # Normalize an ATC code to canonical form
 
-Trims whitespace and converts to uppercase. This is the canonicalisation
-step applied internally before validation, level detection, and parent
-derivation.
+Trims whitespace, removes separators, and converts to uppercase.
+`"X01-AA-01"` becomes `"X01AA01"`. This is the canonicalisation step
+applied internally before level detection and parent derivation.
 
 ## Usage
 
@@ -18,7 +18,7 @@ normalize_atc_code(x)
 
 ## Value
 
-Character vector of trimmed, uppercase codes.
+Character vector of uppercase codes with separators removed.
 
 ## See also
 
@@ -30,6 +30,8 @@ Character vector of trimmed, uppercase codes.
 ``` r
 normalize_atc_code(" n02be01 ")
 #> [1] "N02BE01"
+normalize_atc_code("X01-AA-01")
+#> [1] "X01AA01"
 normalize_atc_code(c("n02BE01", "C10aa05"))
 #> [1] "N02BE01" "C10AA05"
 ```
